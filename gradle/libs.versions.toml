@@ -1,0 +1,44 @@
+[versions] #######################################################################################
+# Toolchain
+kotlin = "2.4.0"
+agp = "9.2.1"
+vanniktechPublish = "0.36.0"
+dokka = "2.0.0"
+
+# Compose Multiplatform — used by :kiteqr-compose (binding) and :sample. The
+# :kiteqr core stays pure-Kotlin-stdlib.
+composeMultiplatform = "1.11.1"
+composeMaterial3 = "1.11.0-alpha07"
+
+# Android platform bridge (sample only)
+activityCompose = "1.13.0"
+
+[libraries] ######################################################################################
+# Compose Multiplatform — :kiteqr-compose + :sample. :kiteqr must NEVER depend on these.
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-desktop-currentOs = { module = "org.jetbrains.compose.desktop:desktop", version.ref = "composeMultiplatform" }
+
+# Android (sample only)
+android-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+
+[bundles] ########################################################################################
+compose-multiplatform = [
+    "compose-runtime", "compose-foundation", "compose-ui",
+    "compose-components-resources", "compose-material3",
+]
+
+[plugins] ########################################################################################
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-plugin = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+vanniktech-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechPublish" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }

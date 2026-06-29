@@ -1,0 +1,43 @@
+# Scanning & decoding
+
+Decoding works from any `LuminanceSource`. KiteQR ships several:
+
+- `RGBLuminanceSource(width, height, argbPixels)` — a still image / `IntArray` of ARGB.
+- `PlanarYUVLuminanceSource(...)` — camera preview frames (YUV), with cropping.
+- `GrayscaleLuminanceSource(...)` — when you already have luminance bytes.
+- Implement `LuminanceSource` yourself for anything else.
+
+## A single QR
+
+```kotlin
+import io.github.yuroyami.kiteqr.Qr
+import io.github.yuroyami.kiteqr.RGBLuminanceSource
+
+val result = Qr.decode(RGBLuminanceSource(width, height, argb))
+println(result.getText())
+```
+
+`Qr.decode` wraps the source in a `HybridBinarizer` and runs the QR reader with
+`TRY_HARDER`. It throws `NotFoundException` if nothing is found.
+
+## Any symbology
+
+```kotlin
+import io.github.yuroyami.kiteqr.BinaryBitmap
+import io.github.yuroyami.kiteqr.MultiFormatReader
+import io.github.yuroyami.kiteqr.common.HybridBinarizer
+
+val bitmap = BinaryBitmap(HybridBinarizer(source))
+val result = MultiFormatReader().decode(bitmap)
+println("${result.getBarcodeFormat()}: ${result.getText()}")
+```
+
+To restrict which formats are tried (faster), pass `DecodeHintType.POSSIBLE_FORMATS`.
+For several codes in one image, use `GenericMultipleBarcodeReader` or, for QR,
+`QRCodeMultiReader`.
+
+## Structured results
+
+`ResultParser.parseResult(result)` turns a decoded string into a typed
+`ParsedResult` — URL, Wi-Fi, vCard, geo, calendar event, email, SMS, product
+code, and more.

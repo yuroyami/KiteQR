@@ -1,0 +1,37 @@
+KiteQR
+Copyright 2026 yuroyami
+
+This product includes software developed as a Kotlin Multiplatform port of
+ZXing ("Zebra Crossing"), https://github.com/zxing/zxing.
+
+--------------------------------------------------------------------------------
+ZXING
+--------------------------------------------------------------------------------
+
+Copyright 2007-2024 ZXing authors
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+these files except in compliance with the License. You may obtain a copy of the
+License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+The Kotlin source under :kiteqr is a line-by-line translation of the ZXing
+`core` Java sources into pure common Kotlin. Algorithm, structure and class
+layout are derived from ZXing. The original ZXing authors are credited in the
+AUTHORS file of the upstream project. Each ported file retains the upstream
+Apache-2.0 header and a pointer to its origin.
+
+--------------------------------------------------------------------------------
+CHARACTER-SET TABLES
+--------------------------------------------------------------------------------
+
+The character-encoding tables under
+io.github.yuroyami.kiteqr.common.charset.tables (Shift_JIS, GB18030, Big5,
+EUC-KR, Cp437, the windows-125x family and the ISO-8859-x family) are generated
+mechanically from the host JVM's own java.nio.charset implementations by the
+generator in tools/charset-gen. They reproduce the Unicode mappings published
+by the Unicode Consortium and the respective national standards bodies. They
+exist so the QR/Aztec/DataMatrix ECI layer round-trips byte-identically to
+ZXing without depending on java.nio.charset, which is unavailable in common
+Kotlin.

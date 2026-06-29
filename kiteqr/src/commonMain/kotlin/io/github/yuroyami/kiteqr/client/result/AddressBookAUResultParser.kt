@@ -1,0 +1,88 @@
+/*
+ * Copyright 2008 ZXing authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+// Ported to Kotlin for KiteQR from ZXing core/.../AddressBookAUResultParser.java (Apache-2.0).
+
+package io.github.yuroyami.kiteqr.client.result
+
+import io.github.yuroyami.kiteqr.Result
+
+/**
+ * Implements KDDI AU's address book format. See
+ * <a href="http://www.au.kddi.com/ezfactory/tec/two_dimensions/index.html">
+ * http://www.au.kddi.com/ezfactory/tec/two_dimensions/index.html</a>.
+ * (Thanks to Yuzo for translating!)
+ *
+ * @author Sean Owen
+ */
+class AddressBookAUResultParser : ResultParser() {
+
+    override fun parse(result: Result): AddressBookParsedResult? {
+        val rawText = getMassagedText(result)
+        // MEMORY is mandatory; seems like a decent indicator, as does end-of-record separator CR/LF
+        if (!rawText.contains("MEMORY") || !rawText.contains("\r\n")) {
+            return null
+        }
+
+        // NAME1 and NAME2 have specific uses, namely written name and pronunciation, respectively.
+        // Therefore we treat them specially instead of as an array of names.
+        val name = matchSinglePrefixedField("NAME1:", rawText, '\r', true)
+        val pronunciation = matchSinglePrefixedField("NAME2:", rawText, '\r', true)
+
+        val phoneNumbers = matchMultipleValuePrefix("TEL", rawText)
+        val emails = matchMultipleValuePrefix("MAIL", rawText)
+        val note = matchSinglePrefixedField("MEMORY:", rawText, '\r', false)
+        val address = matchSinglePrefixedField("ADD:", rawText, '\r', true)
+        val addresses: Array<String?>? = if (address == null) null else arrayOf(address)
+        return AddressBookParsedResult(
+            maybeWrap(name),
+            null,
+            pronunciation,
+            phoneNumbers,
+            null,
+            emails,
+            null,
+            null,
+            note,
+            addresses,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        )
+    }
+
+    companion object {
+        private fun matchMultipleValuePrefix(prefix: String, rawText: String): Array<String?>? {
+            var values: ArrayList<String>? = null
+            // For now, always 3, and always trim
+            for (i in 1..3) {
+                val value = matchSinglePrefixedField("$prefix$i:", rawText, '\r', true)
+                    ?: break
+                if (values == null) {
+                    values = ArrayList(3) // lazy init
+                }
+                values.add(value)
+            }
+            if (values == null) {
+                return null
+            }
+            return values.toTypedArray()
+        }
+    }
+
+}

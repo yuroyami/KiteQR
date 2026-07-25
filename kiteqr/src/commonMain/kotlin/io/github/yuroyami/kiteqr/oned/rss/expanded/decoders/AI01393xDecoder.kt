@@ -32,9 +32,6 @@ import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- */
 internal class AI01393xDecoder internal constructor(information: BitArray) : AI01decoder(information) {
 
   @Throws(NotFoundException::class, FormatException::class)

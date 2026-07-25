@@ -25,10 +25,8 @@ import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Implements decoding of the UPC-A format.</p>
+ * Implements decoding of the UPC-A format.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
  */
 class UPCAReader : UPCEANReader() {
 

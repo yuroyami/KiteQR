@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * Represents a parsed result that encodes a calendar event at a certain time, optionally
  * with attendees and a location.
  *
- * @author Sean Owen
  */
 class CalendarParsedResult(
     private val summary: String?,

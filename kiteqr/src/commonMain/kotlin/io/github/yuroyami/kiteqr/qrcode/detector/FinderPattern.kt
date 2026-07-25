@@ -21,11 +21,10 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import kotlin.math.abs
 
 /**
- * <p>Encapsulates a finder pattern, which are the three square patterns found in
+ * Encapsulates a finder pattern, which are the three square patterns found in
  * the corners of QR Codes. It also encapsulates a count of similar finder patterns,
- * as a convenience to the finder's bookkeeping.</p>
+ * as a convenience to the finder's bookkeeping.
  *
- * @author Sean Owen
  */
 class FinderPattern private constructor(
     posX: Float,
@@ -46,8 +45,8 @@ class FinderPattern private constructor(
   }
 
   /**
-   * <p>Determines if this finder pattern "about equals" a finder pattern at the stated
-   * position and size -- meaning, it is at nearly the same center with nearly the same size.</p>
+   * Determines if this finder pattern "about equals" a finder pattern at the stated
+   * position and size -- meaning, it is at nearly the same center with nearly the same size.
    */
   internal fun aboutEquals(moduleSize: Float, i: Float, j: Float): Boolean {
     if (abs(i - getY()) <= moduleSize && abs(j - getX()) <= moduleSize) {
@@ -59,7 +58,7 @@ class FinderPattern private constructor(
 
   /**
    * Combines this object's current estimate of a finder pattern position and module size
-   * with a new estimate. It returns a new {@code FinderPattern} containing a weighted average
+   * with a new estimate. It returns a new `FinderPattern` containing a weighted average
    * based on count.
    */
   internal fun combineEstimate(i: Float, j: Float, newModuleSize: Float): FinderPattern {

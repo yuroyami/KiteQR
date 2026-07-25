@@ -32,10 +32,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * <p>Encapsulates logic that can detect a QR Code in an image, even if the QR Code
- * is rotated or skewed, or partially obscured.</p>
+ * Encapsulates logic that can detect a QR Code in an image, even if the QR Code
+ * is rotated or skewed, or partially obscured.
  *
- * @author Sean Owen
  */
 open class Detector(private val image: BitMatrix) {
 
@@ -50,9 +49,9 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>Detects a QR Code in an image.</p>
+   * Detects a QR Code in an image.
    *
-   * @return {@link DetectorResult} encapsulating results of detecting a QR Code
+   * @return [DetectorResult] encapsulating results of detecting a QR Code
    * @throws NotFoundException if QR Code cannot be found
    * @throws FormatException if a QR Code cannot be decoded
    */
@@ -61,10 +60,10 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>Detects a QR Code in an image.</p>
+   * Detects a QR Code in an image.
    *
    * @param hints optional hints to detector
-   * @return {@link DetectorResult} encapsulating results of detecting a QR Code
+   * @return [DetectorResult] encapsulating results of detecting a QR Code
    * @throws NotFoundException if QR Code cannot be found
    * @throws FormatException if a QR Code cannot be decoded
    */
@@ -139,8 +138,8 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>Computes an average estimated module size based on estimated derived from the positions
-   * of the three finder patterns.</p>
+   * Computes an average estimated module size based on estimated derived from the positions
+   * of the three finder patterns.
    *
    * @param topLeft detected top-left finder pattern center
    * @param topRight detected top-right finder pattern center
@@ -158,9 +157,9 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>Estimates module size based on two finder patterns -- it uses
-   * {@link #sizeOfBlackWhiteBlackRunBothWays(int, int, int, int)} to figure the
-   * width of each, measuring along the axis between their centers.</p>
+   * Estimates module size based on two finder patterns -- it uses
+   * [sizeOfBlackWhiteBlackRunBothWays] to figure the
+   * width of each, measuring along the axis between their centers.
    */
   private fun calculateModuleSizeOneWay(pattern: ResultPoint, otherPattern: ResultPoint): Float {
     val moduleSizeEst1 = sizeOfBlackWhiteBlackRunBothWays(
@@ -185,7 +184,7 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * See {@link #sizeOfBlackWhiteBlackRun(int, int, int, int)}; computes the total width of
+   * See [sizeOfBlackWhiteBlackRun]; computes the total width of
    * a finder pattern by looking for a black-white-black run from the center in the direction
    * of another point (another finder pattern center), and in the opposite direction too.
    */
@@ -222,12 +221,12 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>This method traces a line from a point in the image, in the direction towards another point.
+   * This method traces a line from a point in the image, in the direction towards another point.
    * It begins in a black region, and keeps going until it finds white, then black, then white again.
-   * It reports the distance from the start to this point.</p>
+   * It reports the distance from the start to this point.
    *
-   * <p>This is used when figuring out how wide a finder pattern is, when the finder pattern
-   * may be skewed or rotated.</p>
+   * This is used when figuring out how wide a finder pattern is, when the finder pattern
+   * may be skewed or rotated.
    */
   private fun sizeOfBlackWhiteBlackRun(fromX: Int, fromY: Int, toX: Int, toY: Int): Float {
     var fromX = fromX
@@ -293,14 +292,14 @@ open class Detector(private val image: BitMatrix) {
   }
 
   /**
-   * <p>Attempts to locate an alignment pattern in a limited region of the image, which is
-   * guessed to contain it. This method uses {@link AlignmentPattern}.</p>
+   * Attempts to locate an alignment pattern in a limited region of the image, which is
+   * guessed to contain it. This method uses [AlignmentPattern].
    *
    * @param overallEstModuleSize estimated module size so far
    * @param estAlignmentX x coordinate of center of area probably containing alignment pattern
    * @param estAlignmentY y coordinate of above
    * @param allowanceFactor number of pixels in all directions to search from the center
-   * @return {@link AlignmentPattern} if found, or null otherwise
+   * @return [AlignmentPattern] if found, or null otherwise
    * @throws NotFoundException if an unexpected error occurs during detection
    */
   protected fun findAlignmentInRegion(
@@ -392,8 +391,8 @@ open class Detector(private val image: BitMatrix) {
     }
 
     /**
-     * <p>Computes the dimension (number of modules on a size) of the QR Code based on the position
-     * of the finder patterns and estimated module size.</p>
+     * Computes the dimension (number of modules on a size) of the QR Code based on the position
+     * of the finder patterns and estimated module size.
      */
     private fun computeDimension(
         topLeft: ResultPoint,

@@ -22,7 +22,6 @@ import kotlin.time.Clock
 /**
  * Encapsulates the result of decoding a barcode within an image.
  *
- * @author Sean Owen
  */
 class Result(
     private val text: String?,

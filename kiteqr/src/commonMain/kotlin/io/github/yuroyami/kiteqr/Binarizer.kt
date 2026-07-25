@@ -26,7 +26,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
  * thresholding technique for servers and a fast one for mobile. It also permits the implementation
  * to vary, e.g. a JNI version for Android and a Java fallback version for other platforms.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 abstract class Binarizer protected constructor(private val source: LuminanceSource) {
 

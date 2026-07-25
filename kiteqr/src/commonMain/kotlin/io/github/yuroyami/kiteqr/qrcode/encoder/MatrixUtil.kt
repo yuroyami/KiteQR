@@ -22,10 +22,6 @@ import io.github.yuroyami.kiteqr.common.BitArray
 import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
 import io.github.yuroyami.kiteqr.qrcode.decoder.Version
 
-/**
- * @author satorux@google.com (Satoru Takabayashi) - creator
- * @author dswitkin@google.com (Daniel Switkin) - ported from C++
- */
 internal object MatrixUtil {
 
     private val POSITION_DETECTION_PATTERN = arrayOf(

@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.Result
  * This seems to be used sometimes, but I am not able to find documentation
  * on its origin or official format?
  *
- * @author Sean Owen
  */
 class URLTOResultParser : ResultParser() {
 

@@ -27,7 +27,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
  * region until it finds a white rectangular region. By keeping track of the
  * last black points it encountered, it determines the corners of the barcode.
  *
- * @author David Olivier
  */
 class WhiteRectangleDetector {
 

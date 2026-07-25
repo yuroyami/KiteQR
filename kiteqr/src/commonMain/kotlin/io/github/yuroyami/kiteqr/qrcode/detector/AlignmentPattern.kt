@@ -21,10 +21,9 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import kotlin.math.abs
 
 /**
- * <p>Encapsulates an alignment pattern, which are the smaller square patterns found in
- * all but the simplest QR Codes.</p>
+ * Encapsulates an alignment pattern, which are the smaller square patterns found in
+ * all but the simplest QR Codes.
  *
- * @author Sean Owen
  */
 class AlignmentPattern internal constructor(
     posX: Float,
@@ -33,8 +32,8 @@ class AlignmentPattern internal constructor(
 ) : ResultPoint(posX, posY) {
 
   /**
-   * <p>Determines if this alignment pattern "about equals" an alignment pattern at the stated
-   * position and size -- meaning, it is at nearly the same center with nearly the same size.</p>
+   * Determines if this alignment pattern "about equals" an alignment pattern at the stated
+   * position and size -- meaning, it is at nearly the same center with nearly the same size.
    */
   internal fun aboutEquals(moduleSize: Float, i: Float, j: Float): Boolean {
     if (abs(i - getY()) <= moduleSize && abs(j - getX()) <= moduleSize) {
@@ -46,7 +45,7 @@ class AlignmentPattern internal constructor(
 
   /**
    * Combines this object's current estimate of a finder pattern position and module size
-   * with a new estimate. It returns a new {@code FinderPattern} containing an average of the two.
+   * with a new estimate. It returns a new `FinderPattern` containing an average of the two.
    */
   internal fun combineEstimate(i: Float, j: Float, newModuleSize: Float): AlignmentPattern {
     val combinedX = (getX() + j) / 2.0f

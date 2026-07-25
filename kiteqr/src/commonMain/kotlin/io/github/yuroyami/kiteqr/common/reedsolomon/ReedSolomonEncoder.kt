@@ -18,10 +18,8 @@
 package io.github.yuroyami.kiteqr.common.reedsolomon
 
 /**
- * <p>Implements Reed-Solomon encoding, as the name implies.</p>
+ * Implements Reed-Solomon encoding, as the name implies.
  *
- * @author Sean Owen
- * @author William Rucklidge
  */
 class ReedSolomonEncoder(private val field: GenericGF) {
 

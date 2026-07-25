@@ -55,7 +55,6 @@ import kotlin.math.ceil
  * When a FNC1 character is specified then a leading FNC1 will be encoded and all ocurrences of delimiter characters
  * while result in FNC1 codewords in the symbol.
  *
- * @author Alex Geller
  */
 object MinimalEncoder {
 

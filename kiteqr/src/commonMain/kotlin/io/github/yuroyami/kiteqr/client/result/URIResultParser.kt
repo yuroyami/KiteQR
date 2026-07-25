@@ -22,7 +22,6 @@ import io.github.yuroyami.kiteqr.Result
 /**
  * Tries to parse results that are a URI of some kind.
  *
- * @author Sean Owen
  */
 class URIResultParser : ResultParser() {
 

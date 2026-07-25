@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.Result
 /**
  * Detects a result that is likely a vehicle identification number.
  *
- * @author Sean Owen
  */
 class VINResultParser : ResultParser() {
 

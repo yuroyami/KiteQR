@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.Result
  *
  * Supported keys: TO, SUB, BODY
  *
- * @author Sean Owen
  */
 internal class EmailDoCoMoResultParser : AbstractDoCoMoResultParser() {
 

@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.Result
  * largely reverse-engineered from examples observed in the wild -- still
  * looking for a definitive reference.
  *
- * @author Sean Owen
  */
 internal class BizcardResultParser : AbstractDoCoMoResultParser() {
 

@@ -29,8 +29,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
  *
  * See ISO 16022:2006, 5.2.1 - 5.2.9.2
  *
- * @author bbrown@google.com (Brian Brown)
- * @author Sean Owen
  */
 internal object DecodedBitStreamParser {
 

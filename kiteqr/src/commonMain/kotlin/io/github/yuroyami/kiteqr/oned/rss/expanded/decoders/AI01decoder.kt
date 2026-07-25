@@ -30,10 +30,6 @@ package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 internal abstract class AI01decoder internal constructor(information: BitArray) : AbstractExpandedDecoder(information) {
 
   fun encodeCompressedGtin(buf: StringBuilder, currentPos: Int) {

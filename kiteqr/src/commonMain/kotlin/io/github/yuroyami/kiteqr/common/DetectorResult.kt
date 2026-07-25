@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.ResultPoint
  * matrix of black/white pixels corresponding to the barcode, and possibly points of interest
  * in the image, like the location of finder patterns or corners of the barcode in the image.
  *
- * @author Sean Owen
  */
 open class DetectorResult(
   private val bits: BitMatrix,

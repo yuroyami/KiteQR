@@ -25,7 +25,6 @@ import io.github.yuroyami.kiteqr.common.DetectorResult
  * Extends [DetectorResult] with more information specific to the Aztec format,
  * like the number of layers and whether it's compact.
  *
- * @author Sean Owen
  */
 class AztecDetectorResult(
     bits: BitMatrix,

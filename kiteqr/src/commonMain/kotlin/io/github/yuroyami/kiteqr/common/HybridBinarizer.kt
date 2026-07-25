@@ -36,7 +36,6 @@ import kotlin.math.min
  *
  * This Binarizer is the default for the unit tests and the recommended class for library users.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 class HybridBinarizer(source: LuminanceSource) : GlobalHistogramBinarizer(source) {
 

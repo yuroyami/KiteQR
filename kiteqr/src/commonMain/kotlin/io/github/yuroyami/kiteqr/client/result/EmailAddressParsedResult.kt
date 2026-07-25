@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * Represents a parsed result that encodes an email message including recipients, subject
  * and body text.
  *
- * @author Sean Owen
  */
 class EmailAddressParsedResult : ParsedResult {
 

@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr
  * A wrapper implementation of [LuminanceSource] which inverts the luminances it returns -- black becomes
  * white and vice versa, and each value becomes (255-value).
  *
- * @author Sean Owen
  */
 class InvertedLuminanceSource(
     private val delegate: LuminanceSource

@@ -21,15 +21,14 @@ import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 
 /**
- * <p>Abstract class representing the result of decoding a barcode, as more than
+ * Abstract class representing the result of decoding a barcode, as more than
  * a String -- as some type of structured data. This might be a subclass which represents
  * a URL, or an e-mail address. [parseResult] will turn a raw
- * decoded string into the most appropriate type of structured representation.</p>
+ * decoded string into the most appropriate type of structured representation.
  *
- * <p>Thanks to Jeff Griffin for proposing rewrite of these classes that relies less
- * on exception-based mechanisms during parsing.</p>
+ * Thanks to Jeff Griffin for proposing rewrite of these classes that relies less
+ * on exception-based mechanisms during parsing.
  *
- * @author Sean Owen
  */
 abstract class ResultParser {
 

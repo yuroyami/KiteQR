@@ -22,7 +22,6 @@ package io.github.yuroyami.kiteqr.datamatrix.decoder
  * multiple blocks, each of which is a unit of data and error-correction codewords. Each
  * is represented by an instance of this class.
  *
- * @author bbrown@google.com (Brian Brown)
  */
 class DataBlock private constructor(
     private val numDataCodewords: Int,

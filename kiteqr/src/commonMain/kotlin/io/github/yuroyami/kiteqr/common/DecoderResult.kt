@@ -22,7 +22,6 @@ package io.github.yuroyami.kiteqr.common
  * applies to 2D barcode formats. For now it contains the raw bytes obtained,
  * as well as a String interpretation of those bytes, if applicable.
  *
- * @author Sean Owen
  */
 class DecoderResult(
   private val rawBytes: ByteArray?,

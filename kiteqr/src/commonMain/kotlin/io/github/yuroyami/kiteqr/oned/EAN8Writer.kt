@@ -21,9 +21,8 @@ import io.github.yuroyami.kiteqr.BarcodeFormat
 import io.github.yuroyami.kiteqr.FormatException
 
 /**
- * <p>This object renders an EAN8 code as a [io.github.yuroyami.kiteqr.common.BitMatrix].</p>
+ * This object renders an EAN8 code as a [io.github.yuroyami.kiteqr.common.BitMatrix].
  *
- * @author aripollak@gmail.com (Ari Pollak)
  */
 class EAN8Writer : UPCEANWriter() {
 

@@ -18,10 +18,10 @@
 package io.github.yuroyami.kiteqr.common.reedsolomon
 
 /**
- * <p>Implements Reed-Solomon decoding, as the name implies.</p>
+ * Implements Reed-Solomon decoding, as the name implies.
  *
- * <p>The algorithm will not be explained here, but the following references were helpful
- * in creating this implementation:</p>
+ * The algorithm will not be explained here, but the following references were helpful
+ * in creating this implementation:
  *
  * <ul>
  * <li>Bruce Maggs.
@@ -32,19 +32,16 @@ package io.github.yuroyami.kiteqr.common.reedsolomon
  * (see discussion of Euclidean algorithm)</li>
  * </ul>
  *
- * <p>Much credit is due to William Rucklidge since portions of this code are an indirect
- * port of his C++ Reed-Solomon implementation.</p>
+ * Much credit is due to William Rucklidge since portions of this code are an indirect
+ * port of his C++ Reed-Solomon implementation.
  *
- * @author Sean Owen
- * @author William Rucklidge
- * @author sanfordsquires
  */
 class ReedSolomonDecoder(private val field: GenericGF) {
 
     /**
-     * <p>Decodes given set of received codewords, which include both data and error-correction
+     * Decodes given set of received codewords, which include both data and error-correction
      * codewords. Really, this means it uses Reed-Solomon to detect and correct errors, in-place,
-     * in the input.</p>
+     * in the input.
      *
      * @param received data and error-correction codewords
      * @param twoS number of error-correction codewords available
@@ -55,9 +52,9 @@ class ReedSolomonDecoder(private val field: GenericGF) {
     }
 
     /**
-     * <p>Decodes given set of received codewords, which include both data and error-correction
+     * Decodes given set of received codewords, which include both data and error-correction
      * codewords. Really, this means it uses Reed-Solomon to detect and correct errors, in-place,
-     * in the input.</p>
+     * in the input.
      *
      * @param received data and error-correction codewords
      * @param twoS number of error-correction codewords available

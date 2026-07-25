@@ -30,8 +30,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharset
  * character and generate a new set of optimal encodings until we have read
  * through the entire input.
  *
- * @author Frank Yellin
- * @author Rustam Abdullaev
  */
 class HighLevelEncoder {
 

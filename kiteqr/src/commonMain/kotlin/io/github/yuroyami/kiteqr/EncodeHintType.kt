@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr
 /**
  * These are a set of hints that you may pass to Writers to specify their behavior.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 enum class EncodeHintType {
 

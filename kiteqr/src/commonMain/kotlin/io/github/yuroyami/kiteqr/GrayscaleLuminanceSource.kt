@@ -21,8 +21,6 @@ package io.github.yuroyami.kiteqr
  * This class is used to help decode images from files which arrive as a grayscale
  * pixel array.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Betaminos
  */
 open class GrayscaleLuminanceSource : LuminanceSource {
 

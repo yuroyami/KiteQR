@@ -25,12 +25,11 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 import kotlin.math.abs
 
 /**
- * <p>This class attempts to find finder patterns in a QR Code. Finder patterns are the square
- * markers at three corners of a QR Code.</p>
+ * This class attempts to find finder patterns in a QR Code. Finder patterns are the square
+ * markers at three corners of a QR Code.
  *
- * <p>This class is thread-safe but not reentrant. Each thread must allocate its own object.
+ * This class is thread-safe but not reentrant. Each thread must allocate its own object.
  *
- * @author Sean Owen
  */
 open class FinderPatternFinder(
     private val image: BitMatrix,
@@ -42,7 +41,7 @@ open class FinderPatternFinder(
   private val crossCheckStateCount: IntArray = IntArray(5)
 
   /**
-   * <p>Creates a finder that will search the image for three finder patterns.</p>
+   * Creates a finder that will search the image for three finder patterns.
    *
    * @param image image to search
    */
@@ -240,15 +239,15 @@ open class FinderPatternFinder(
   }
 
   /**
-   * <p>After a horizontal scan finds a potential finder pattern, this method
+   * After a horizontal scan finds a potential finder pattern, this method
    * "cross-checks" by scanning down vertically through the center of the possible
-   * finder pattern to see if the same proportion is detected.</p>
+   * finder pattern to see if the same proportion is detected.
    *
    * @param startI row where a finder pattern was detected
    * @param centerJ center of the section that appears to cross a finder pattern
    * @param maxCount maximum reasonable number of modules that should be
    * observed in any reading state, based on the results of the horizontal scan
-   * @return vertical center of finder pattern, or {@link Float#NaN} if not found
+   * @return vertical center of finder pattern, or [Float.NaN] if not found
    */
   private fun crossCheckVertical(
       startI: Int,
@@ -322,9 +321,9 @@ open class FinderPatternFinder(
   }
 
   /**
-   * <p>Like {@link #crossCheckVertical(int, int, int, int)}, and in fact is basically identical,
+   * Like [crossCheckVertical], and in fact is basically identical,
    * except it reads horizontally instead of vertically. This is used to cross-cross
-   * check a vertical cross check and locate the real center of the alignment pattern.</p>
+   * check a vertical cross check and locate the real center of the alignment pattern.
    */
   private fun crossCheckHorizontal(
       startJ: Int,
@@ -409,13 +408,13 @@ open class FinderPatternFinder(
   }
 
   /**
-   * <p>This is called when a horizontal scan finds a possible alignment pattern. It will
+   * This is called when a horizontal scan finds a possible alignment pattern. It will
    * cross check with a vertical scan, and if successful, will, ah, cross-cross-check
    * with another horizontal scan. This is needed primarily to locate the real horizontal
    * center of the pattern in cases of extreme skew.
-   * And then we cross-cross-cross check with another diagonal scan.</p>
+   * And then we cross-cross-cross check with another diagonal scan.
    *
-   * <p>If that succeeds the finder pattern location is added to a list that tracks
+   * If that succeeds the finder pattern location is added to a list that tracks
    * the number of times each location has been nearly-matched as a finder pattern.
    * Each additional find is more evidence that the location is in fact a finder
    * pattern center
@@ -489,7 +488,7 @@ open class FinderPatternFinder(
 
   /**
    * @return true iff we have found at least 3 finder patterns that have been detected
-   *         at least {@link #CENTER_QUORUM} times each, and, the estimated module size of the
+   *         at least [CENTER_QUORUM] times each, and, the estimated module size of the
    *         candidates is "pretty similar"
    */
   private fun haveMultiplyConfirmedCenters(): Boolean {
@@ -518,7 +517,7 @@ open class FinderPatternFinder(
   }
 
   /**
-   * @return the 3 best {@link FinderPattern}s from our list of candidates. The "best" are
+   * @return the 3 best [FinderPattern]s from our list of candidates. The "best" are
    *         those have similar module size and form a shape closer to a isosceles right triangle.
    * @throws NotFoundException if 3 such finder patterns do not exist
    */
@@ -723,7 +722,7 @@ open class FinderPatternFinder(
   }
 
   /**
-   * <p>Orders by {@link FinderPattern#getEstimatedModuleSize()}</p>
+   * Orders by [FinderPattern.getEstimatedModuleSize]
    */
   private class EstimatedModuleComparator : Comparator<FinderPattern> {
     override fun compare(center1: FinderPattern, center2: FinderPattern): Int {

@@ -28,11 +28,10 @@ import io.github.yuroyami.kiteqr.common.BitArray
 import kotlin.math.min
 
 /**
- * <p>Implements decoding of the ITF format, or Interleaved Two of Five.</p>
+ * Implements decoding of the ITF format, or Interleaved Two of Five.
  *
- * <p>This Reader will scan ITF barcodes of certain lengths only.</p>
+ * This Reader will scan ITF barcodes of certain lengths only.
  *
- * @author kevin.osullivan@sita.aero, SITA Lab.
  */
 class ITFReader : OneDReader() {
 

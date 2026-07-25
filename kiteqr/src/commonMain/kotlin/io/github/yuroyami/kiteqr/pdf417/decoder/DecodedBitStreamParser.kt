@@ -23,10 +23,8 @@ import io.github.yuroyami.kiteqr.common.ECIStringBuilder
 import io.github.yuroyami.kiteqr.pdf417.PDF417ResultMetadata
 
 /**
- * <p>This class contains the methods for decoding the PDF417 codewords.</p>
+ * This class contains the methods for decoding the PDF417 codewords.
  *
- * @author SITA Lab (kevin.osullivan@sita.aero)
- * @author Guenther Grau
  */
 internal object DecodedBitStreamParser {
 

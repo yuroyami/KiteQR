@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.client.result
 /**
  * Represents a parsed result that encodes a product ISBN number.
  *
- * @author jbreiden@google.com (Jeff Breidenbach)
  */
 class ISBNParsedResult internal constructor(
     private val isbn: String

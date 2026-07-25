@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.client.result
 /**
  * Represents a parsed result that encodes a telephone number.
  *
- * @author Sean Owen
  */
 class TelParsedResult(
     private val number: String?,

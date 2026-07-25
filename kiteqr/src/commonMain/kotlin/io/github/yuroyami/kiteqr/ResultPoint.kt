@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.common.detector.MathUtils
  * Encapsulates a point of interest in an image containing a barcode. Typically, this
  * would be the location of a finder pattern or the corner of the barcode, for example.
  *
- * @author Sean Owen
  */
 open class ResultPoint(private val x: Float, private val y: Float) {
 

@@ -37,8 +37,6 @@ import kotlin.math.min
 /**
  * This object renders a Data Matrix code as a BitMatrix 2D array of greyscale values.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Guillaume Le Biller Added to zxing lib.
  */
 class DataMatrixWriter : Writer {
 

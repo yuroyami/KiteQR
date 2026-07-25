@@ -22,7 +22,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 /**
  * The base class for all objects which encode/generate a barcode image.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 interface Writer {
 

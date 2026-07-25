@@ -29,8 +29,6 @@ import io.github.yuroyami.kiteqr.qrcode.QRCodeReader
  * By default it attempts to decode all barcode formats that the library supports. Optionally, you
  * can provide a hints object to request different behavior, for example only decoding QR codes.
  *
- * @author Sean Owen
- * @author dswitkin@google.com (Daniel Switkin)
  */
 class MultiFormatReader : Reader {
 

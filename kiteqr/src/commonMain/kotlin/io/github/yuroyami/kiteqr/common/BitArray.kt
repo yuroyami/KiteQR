@@ -23,7 +23,6 @@ import kotlin.math.min
 /**
  * A simple, fast array of bits, represented compactly by an array of ints internally.
  *
- * @author Sean Owen
  */
 class BitArray {
 

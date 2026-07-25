@@ -28,19 +28,18 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * <p>Encapsulates logic that can detect a Data Matrix Code in an image, even if the Data Matrix Code
- * is rotated or skewed, or partially obscured.</p>
+ * Encapsulates logic that can detect a Data Matrix Code in an image, even if the Data Matrix Code
+ * is rotated or skewed, or partially obscured.
  *
- * @author Sean Owen
  */
 class Detector(private val image: BitMatrix) {
 
   private val rectangleDetector: WhiteRectangleDetector = WhiteRectangleDetector(image)
 
   /**
-   * <p>Detects a Data Matrix Code in an image.</p>
+   * Detects a Data Matrix Code in an image.
    *
-   * @return {@link DetectorResult} encapsulating results of detecting a Data Matrix Code
+   * @return [DetectorResult] encapsulating results of detecting a Data Matrix Code
    * @throws NotFoundException if no Data Matrix Code can be found
    */
   fun detect(): DetectorResult {

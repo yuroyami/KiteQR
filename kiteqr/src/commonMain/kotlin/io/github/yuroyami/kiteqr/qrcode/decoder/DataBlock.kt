@@ -18,11 +18,10 @@
 package io.github.yuroyami.kiteqr.qrcode.decoder
 
 /**
- * <p>Encapsulates a block of data within a QR Code. QR Codes may split their data into
+ * Encapsulates a block of data within a QR Code. QR Codes may split their data into
  * multiple blocks, each of which is a unit of data and error-correction codewords. Each
- * is represented by an instance of this class.</p>
+ * is represented by an instance of this class.
  *
- * @author Sean Owen
  */
 internal class DataBlock private constructor(private val numDataCodewords: Int, private val codewords: ByteArray) {
 
@@ -36,9 +35,9 @@ internal class DataBlock private constructor(private val numDataCodewords: Int, 
 
     companion object {
         /**
-         * <p>When QR Codes use multiple data blocks, they are actually interleaved.
+         * When QR Codes use multiple data blocks, they are actually interleaved.
          * That is, the first byte of data block 1 to n is written, then the second bytes, and so on. This
-         * method will separate the data into original blocks.</p>
+         * method will separate the data into original blocks.
          *
          * @param rawCodewords bytes as read directly from the QR Code
          * @param version version of the QR Code

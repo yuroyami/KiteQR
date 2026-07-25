@@ -20,12 +20,11 @@ package io.github.yuroyami.kiteqr.pdf417.decoder.ec
 import io.github.yuroyami.kiteqr.ChecksumException
 
 /**
- * <p>PDF417 error correction implementation.</p>
+ * PDF417 error correction implementation.
  *
- * <p>This <a href="http://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction#Example">example</a>
- * is quite useful in understanding the algorithm.</p>
+ * This <a href="http://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction#Example">example</a>
+ * is quite useful in understanding the algorithm.
  *
- * @author Sean Owen
  * @see io.github.yuroyami.kiteqr.common.reedsolomon.ReedSolomonDecoder
  */
 internal class ErrorCorrection {

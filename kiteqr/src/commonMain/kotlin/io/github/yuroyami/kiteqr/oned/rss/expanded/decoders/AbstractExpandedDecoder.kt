@@ -32,10 +32,6 @@ import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 internal abstract class AbstractExpandedDecoder internal constructor(private val information: BitArray) {
 
   private val generalDecoder: GeneralAppIdDecoder = GeneralAppIdDecoder(information)

@@ -30,9 +30,6 @@ package io.github.yuroyami.kiteqr.oned.rss.expanded
 import io.github.yuroyami.kiteqr.oned.rss.DataCharacter
 import io.github.yuroyami.kiteqr.oned.rss.FinderPattern
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- */
 class ExpandedPair(
     private val leftChar: DataCharacter?,
     private val rightChar: DataCharacter?,

@@ -20,9 +20,6 @@ package io.github.yuroyami.kiteqr.pdf417.detector
 import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
-/**
- * @author Guenther Grau
- */
 class PDF417DetectorResult(
   private val bits: BitMatrix,
   private val points: List<Array<ResultPoint?>>,

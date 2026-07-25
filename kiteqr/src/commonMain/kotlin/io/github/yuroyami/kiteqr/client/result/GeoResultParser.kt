@@ -25,7 +25,6 @@ import io.github.yuroyami.kiteqr.Result
  * <a href="http://tools.ietf.org/html/draft-mayrhofer-geo-uri-00">
  * http://tools.ietf.org/html/draft-mayrhofer-geo-uri-00</a>.
  *
- * @author Sean Owen
  */
 class GeoResultParser : ResultParser() {
 

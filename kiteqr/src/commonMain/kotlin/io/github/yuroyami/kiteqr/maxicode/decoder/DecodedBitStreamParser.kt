@@ -25,8 +25,6 @@ import kotlin.math.abs
  * MaxiCodes can encode text or structured information as bits in one of several modes,
  * with multiple character sets in one code. This class decodes the bits back into text.
  *
- * @author mike32767
- * @author Manuel Kasten
  */
 internal object DecodedBitStreamParser {
 

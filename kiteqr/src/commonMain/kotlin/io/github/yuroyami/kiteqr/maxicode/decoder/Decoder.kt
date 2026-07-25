@@ -30,7 +30,6 @@ import io.github.yuroyami.kiteqr.common.reedsolomon.ReedSolomonException
  * The main class which implements MaxiCode decoding -- as opposed to locating and extracting
  * the MaxiCode from an image.
  *
- * @author Manuel Kasten
  */
 class Decoder {
 

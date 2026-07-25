@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.client.result
 /**
  * A simple result type encapsulating a URI that has no further interpretation.
  *
- * @author Sean Owen
  */
 class URIParsedResult(
     uri: String,

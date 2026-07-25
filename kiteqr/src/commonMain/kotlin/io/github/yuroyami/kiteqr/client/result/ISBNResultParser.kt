@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.Result
 /**
  * Parses strings of digits that represent a ISBN.
  *
- * @author jbreiden@google.com (Jeff Breidenbach)
  */
 class ISBNResultParser : ResultParser() {
 

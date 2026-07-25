@@ -24,8 +24,6 @@ import kotlin.reflect.KClass
  * more quickly or accurately decode it. It is up to implementations to decide what,
  * if anything, to do with the information that is supplied.
  *
- * @author Sean Owen
- * @author dswitkin@google.com (Daniel Switkin)
  * @see Reader.decode
  */
 enum class DecodeHintType(

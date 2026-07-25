@@ -23,9 +23,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * @author Guenther Grau
- */
 internal class BoundingBox {
 
   private val image: BitMatrix

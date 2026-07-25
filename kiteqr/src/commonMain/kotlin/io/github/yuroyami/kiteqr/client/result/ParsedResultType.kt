@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * Represents the type of data encoded by a barcode -- from plain text, to a
  * URI, to an e-mail address, etc.
  *
- * @author Sean Owen
  */
 enum class ParsedResultType {
 

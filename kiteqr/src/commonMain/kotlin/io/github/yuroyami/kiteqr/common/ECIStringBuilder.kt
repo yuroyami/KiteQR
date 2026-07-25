@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 /**
  * Class that converts a sequence of ECIs and bytes into a string
  *
- * @author Alex Geller
  */
 class ECIStringBuilder {
   private var currentBytes: StringBuilder

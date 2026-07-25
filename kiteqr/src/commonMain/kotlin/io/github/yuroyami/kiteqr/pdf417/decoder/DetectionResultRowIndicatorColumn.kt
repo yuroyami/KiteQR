@@ -21,9 +21,6 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 import kotlin.math.max
 
-/**
- * @author Guenther Grau
- */
 internal class DetectionResultRowIndicatorColumn(
   boundingBox: BoundingBox,
   private val isLeft: Boolean,

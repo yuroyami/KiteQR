@@ -29,10 +29,6 @@ import io.github.yuroyami.kiteqr.pdf417.encoder.Dimensions
 import io.github.yuroyami.kiteqr.pdf417.encoder.PDF417
 import kotlin.math.min
 
-/**
- * @author Jacob Haynes
- * @author qwandor@google.com (Andrew Walbran)
- */
 class PDF417Writer : Writer {
 
   override fun encode(contents: String,

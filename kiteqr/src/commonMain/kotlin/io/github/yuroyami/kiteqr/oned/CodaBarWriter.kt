@@ -22,7 +22,6 @@ import io.github.yuroyami.kiteqr.BarcodeFormat
 /**
  * This class renders CodaBar as `boolean[]`.
  *
- * @author dsbnatut@gmail.com (Kazuki Nishiura)
  */
 class CodaBarWriter : OneDimensionalCodeWriter() {
 

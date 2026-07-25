@@ -17,9 +17,6 @@
 
 package io.github.yuroyami.kiteqr.pdf417.decoder
 
-/**
- * @author Guenther Grau
- */
 internal class BarcodeMetadata(
   private val columnCount: Int,
   private val rowCountUpperPart: Int,

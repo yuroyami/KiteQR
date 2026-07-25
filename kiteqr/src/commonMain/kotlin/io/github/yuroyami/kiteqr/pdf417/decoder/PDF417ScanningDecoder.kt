@@ -30,9 +30,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * @author Guenther Grau
- */
 object PDF417ScanningDecoder {
 
   private const val CODEWORD_SKEW_SIZE = 2
@@ -569,8 +566,8 @@ object PDF417ScanningDecoder {
   }
 
   /**
-   * <p>Given data and error-correction codewords received, possibly corrupted by errors, attempts to
-   * correct the errors in-place.</p>
+   * Given data and error-correction codewords received, possibly corrupted by errors, attempts to
+   * correct the errors in-place.
    *
    * @param codewords   data and error correction codewords
    * @param erasures positions of any known erasures

@@ -20,9 +20,8 @@ package io.github.yuroyami.kiteqr.oned
 import io.github.yuroyami.kiteqr.BarcodeFormat
 
 /**
- * <p>This object renders a ITF code as a [io.github.yuroyami.kiteqr.common.BitMatrix].</p>
+ * This object renders a ITF code as a [io.github.yuroyami.kiteqr.common.BitMatrix].
  *
- * @author erik.barbara@gmail.com (Erik Barbara)
  */
 class ITFWriter : OneDimensionalCodeWriter() {
 

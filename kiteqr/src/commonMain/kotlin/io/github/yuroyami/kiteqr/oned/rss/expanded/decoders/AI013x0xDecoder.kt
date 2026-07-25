@@ -32,9 +32,6 @@ import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- */
 internal abstract class AI013x0xDecoder internal constructor(information: BitArray) : AI01weightDecoder(information) {
 
   // Must list the same exceptions as AbstractExpandedDecoder.parseInformation:

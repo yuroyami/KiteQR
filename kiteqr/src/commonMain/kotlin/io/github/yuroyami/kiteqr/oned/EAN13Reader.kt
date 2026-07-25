@@ -22,11 +22,8 @@ import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Implements decoding of the EAN-13 format.</p>
+ * Implements decoding of the EAN-13 format.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
- * @author alasdair@google.com (Alasdair Mackintosh)
  */
 class EAN13Reader : UPCEANReader() {
 

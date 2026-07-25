@@ -18,10 +18,9 @@
 package io.github.yuroyami.kiteqr.qrcode.decoder
 
 /**
- * <p>Encapsulates a QR Code's format information, including the data mask used and
- * error correction level.</p>
+ * Encapsulates a QR Code's format information, including the data mask used and
+ * error correction level.
  *
- * @author Sean Owen
  * @see DataMask
  * @see ErrorCorrectionLevel
  */
@@ -106,7 +105,7 @@ internal class FormatInformation private constructor(formatInfo: Int) {
          * @param maskedFormatInfo1 format info indicator, with mask still applied
          * @param maskedFormatInfo2 second copy of same info; both are checked at the same time
          *  to establish best match
-         * @return information about the format it specifies, or {@code null}
+         * @return information about the format it specifies, or `null`
          *  if doesn't seem to match any known pattern
          */
         fun decodeFormatInformation(maskedFormatInfo1: Int, maskedFormatInfo2: Int): FormatInformation? {

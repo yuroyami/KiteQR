@@ -22,7 +22,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 /**
  * Aztec 2D code representation
  *
- * @author Rustam Abdullaev
  */
 class AztecCode {
 

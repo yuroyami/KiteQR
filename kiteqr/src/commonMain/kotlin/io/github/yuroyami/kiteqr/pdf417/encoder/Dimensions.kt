@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.pdf417.encoder
 /**
  * Data object to specify the minimum and maximum number of rows and columns for a PDF417 barcode.
  *
- * @author qwandor@google.com (Andrew Walbran)
  */
 class Dimensions(
   private val minCols: Int,

@@ -25,7 +25,6 @@ import io.github.yuroyami.kiteqr.Result
  * Implementation of this interface attempt to read several barcodes from one image.
  *
  * @see io.github.yuroyami.kiteqr.Reader
- * @author Sean Owen
  */
 interface MultipleBarcodeReader {
 

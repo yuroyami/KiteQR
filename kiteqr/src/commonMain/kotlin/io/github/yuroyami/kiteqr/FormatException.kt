@@ -22,7 +22,6 @@ package io.github.yuroyami.kiteqr
  * the content did not conform to the barcode's format rules. This could have
  * been due to a mis-detection.
  *
- * @author Sean Owen
  */
 class FormatException : ReaderException {
 

@@ -17,9 +17,6 @@
 
 package io.github.yuroyami.kiteqr.pdf417.decoder
 
-/**
- * @author Guenther Grau
- */
 internal class Codeword(
   private val startX: Int,
   private val endX: Int,

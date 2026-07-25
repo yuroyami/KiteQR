@@ -18,14 +18,13 @@
 package io.github.yuroyami.kiteqr.client.result
 
 /**
- * <p>See
+ * See
  * <a href="http://www.nttdocomo.co.jp/english/service/imode/make/content/barcode/about/s2.html">
- * DoCoMo's documentation</a> about the result types represented by subclasses of this class.</p>
+ * DoCoMo's documentation</a> about the result types represented by subclasses of this class.
  *
- * <p>Thanks to Jeff Griffin for proposing rewrite of these classes that relies less
- * on exception-based mechanisms during parsing.</p>
+ * Thanks to Jeff Griffin for proposing rewrite of these classes that relies less
+ * on exception-based mechanisms during parsing.
  *
- * @author Sean Owen
  */
 internal abstract class AbstractDoCoMoResultParser : ResultParser() {
 

@@ -43,10 +43,6 @@ import io.github.yuroyami.kiteqr.oned.rss.RSSUtils
 import io.github.yuroyami.kiteqr.oned.rss.expanded.decoders.AbstractExpandedDecoder
 import kotlin.math.abs
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 class RSSExpandedReader : AbstractRSSReader() {
 
     private val pairs: MutableList<ExpandedPair> = ArrayList(MAX_PAIRS)

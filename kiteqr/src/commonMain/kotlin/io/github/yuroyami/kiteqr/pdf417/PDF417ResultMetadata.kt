@@ -17,9 +17,6 @@
 
 package io.github.yuroyami.kiteqr.pdf417
 
-/**
- * @author Guenther Grau
- */
 class PDF417ResultMetadata {
 
   private var segmentIndex: Int = 0

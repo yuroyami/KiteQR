@@ -26,10 +26,8 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Decodes Codabar barcodes.</p>
+ * Decodes Codabar barcodes.
  *
- * @author Bas Vijfwinkel
- * @author David Walker
  */
 class CodaBarReader : OneDReader() {
 

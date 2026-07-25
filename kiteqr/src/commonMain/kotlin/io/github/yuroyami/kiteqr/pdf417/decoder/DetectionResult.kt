@@ -19,9 +19,6 @@ package io.github.yuroyami.kiteqr.pdf417.decoder
 
 import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 
-/**
- * @author Guenther Grau
- */
 internal class DetectionResult(
   private val barcodeMetadata: BarcodeMetadata,
   private var boundingBox: BoundingBox?,

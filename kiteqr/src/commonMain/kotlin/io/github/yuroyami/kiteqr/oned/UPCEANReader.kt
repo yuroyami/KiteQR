@@ -30,12 +30,9 @@ import io.github.yuroyami.kiteqr.ResultPointCallback
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Encapsulates functionality and implementation that is common to UPC and EAN families
- * of one-dimensional barcodes.</p>
+ * Encapsulates functionality and implementation that is common to UPC and EAN families
+ * of one-dimensional barcodes.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
- * @author alasdair@google.com (Alasdair Mackintosh)
  */
 abstract class UPCEANReader protected constructor() : OneDReader() {
 
@@ -48,9 +45,9 @@ abstract class UPCEANReader protected constructor() : OneDReader() {
     }
 
     /**
-     * <p>Like [decodeRow], but
+     * Like [decodeRow], but
      * allows caller to inform method about where the UPC/EAN start pattern is
-     * found. This allows this to be computed once and reused across many implementations.</p>
+     * found. This allows this to be computed once and reused across many implementations.
      *
      * @param rowNumber row index into the image
      * @param row encoding of the row of the barcode image

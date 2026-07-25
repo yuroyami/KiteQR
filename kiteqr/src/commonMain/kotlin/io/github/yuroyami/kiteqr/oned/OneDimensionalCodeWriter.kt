@@ -24,9 +24,8 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 import kotlin.math.max
 
 /**
- * <p>Encapsulates functionality and implementation that is common to one-dimensional barcodes.</p>
+ * Encapsulates functionality and implementation that is common to one-dimensional barcodes.
  *
- * @author dsbnatut@gmail.com (Kazuki Nishiura)
  */
 abstract class OneDimensionalCodeWriter : Writer {
 

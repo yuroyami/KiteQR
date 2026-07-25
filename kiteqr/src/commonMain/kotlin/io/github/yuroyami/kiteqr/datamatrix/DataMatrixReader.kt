@@ -34,7 +34,6 @@ import io.github.yuroyami.kiteqr.datamatrix.detector.Detector
 /**
  * This implementation can detect and decode Data Matrix codes in an image.
  *
- * @author bbrown@google.com (Brian Brown)
  */
 class DataMatrixReader : Reader {
 

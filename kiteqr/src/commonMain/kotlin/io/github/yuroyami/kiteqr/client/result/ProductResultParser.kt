@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.Result
 /**
  * Parses strings of digits that represent a UPC code.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 class ProductResultParser : ResultParser() {
 

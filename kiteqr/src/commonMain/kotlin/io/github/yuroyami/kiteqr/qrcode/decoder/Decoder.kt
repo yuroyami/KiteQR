@@ -27,10 +27,9 @@ import io.github.yuroyami.kiteqr.common.reedsolomon.ReedSolomonDecoder
 import io.github.yuroyami.kiteqr.common.reedsolomon.ReedSolomonException
 
 /**
- * <p>The main class which implements QR Code decoding -- as opposed to locating and extracting
- * the QR Code from an image.</p>
+ * The main class which implements QR Code decoding -- as opposed to locating and extracting
+ * the QR Code from an image.
  *
- * @author Sean Owen
  */
 class Decoder {
 
@@ -41,8 +40,8 @@ class Decoder {
     }
 
     /**
-     * <p>Convenience method that can decode a QR Code represented as a 2D array of booleans.
-     * "true" is taken to mean a black module.</p>
+     * Convenience method that can decode a QR Code represented as a 2D array of booleans.
+     * "true" is taken to mean a black module.
      *
      * @param image booleans representing white/black QR Code modules
      * @param hints decoding hints that should be used to influence decoding
@@ -59,7 +58,7 @@ class Decoder {
     }
 
     /**
-     * <p>Decodes a QR Code represented as a [BitMatrix]. A 1 or "true" is taken to mean a black module.</p>
+     * Decodes a QR Code represented as a [BitMatrix]. A 1 or "true" is taken to mean a black module.
      *
      * @param bits booleans representing white/black QR Code modules
      * @param hints decoding hints that should be used to influence decoding
@@ -160,8 +159,8 @@ class Decoder {
     }
 
     /**
-     * <p>Given data and error-correction codewords received, possibly corrupted by errors, attempts to
-     * correct the errors in-place using Reed-Solomon error correction.</p>
+     * Given data and error-correction codewords received, possibly corrupted by errors, attempts to
+     * correct the errors in-place using Reed-Solomon error correction.
      *
      * @param codewordBytes data and error correction codewords
      * @param numDataCodewords number of codewords that are data bytes

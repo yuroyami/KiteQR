@@ -33,8 +33,6 @@ import kotlin.math.floor
  * Encapsulates logic that can detect an Aztec Code in an image, even if the Aztec Code
  * is rotated or skewed, or partially obscured.
  *
- * @author David Olivier
- * @author Frank Yellin
  */
 class Detector(private val image: BitMatrix) {
 

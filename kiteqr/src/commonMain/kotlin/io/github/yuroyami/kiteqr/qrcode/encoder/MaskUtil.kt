@@ -19,11 +19,6 @@ package io.github.yuroyami.kiteqr.qrcode.encoder
 
 import kotlin.math.abs
 
-/**
- * @author Satoru Takabayashi
- * @author Daniel Switkin
- * @author Sean Owen
- */
 internal object MaskUtil {
 
     // Penalty weights from section 6.8.2.1

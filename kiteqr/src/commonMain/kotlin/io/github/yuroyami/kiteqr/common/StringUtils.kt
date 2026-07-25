@@ -24,8 +24,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 /**
  * Common string-related functions.
  *
- * @author Sean Owen
- * @author Alex Dupre
  */
 object StringUtils {
 

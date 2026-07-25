@@ -24,7 +24,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharset
  *
  * The implementation uses the Dijkstra algorithm to produce minimal encodings
  *
- * @author Alex Geller
  */
 open class MinimalECIInput : ECIInput {
 

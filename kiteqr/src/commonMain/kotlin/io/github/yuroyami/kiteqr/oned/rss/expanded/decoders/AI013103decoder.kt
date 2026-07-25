@@ -30,9 +30,6 @@ package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- */
 internal class AI013103decoder internal constructor(information: BitArray) : AI013x0xDecoder(information) {
 
   override fun addWeightCode(buf: StringBuilder, weight: Int) {

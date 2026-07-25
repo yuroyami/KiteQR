@@ -29,10 +29,6 @@ package io.github.yuroyami.kiteqr.oned.rss.expanded
 
 import io.github.yuroyami.kiteqr.common.BitArray
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 internal object BitArrayBuilder {
 
     fun buildBitArray(pairs: List<ExpandedPair>): BitArray {

@@ -20,9 +20,8 @@ package io.github.yuroyami.kiteqr.pdf417.decoder.ec
 import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 
 /**
- * <p>A field based on powers of a generator integer, modulo some modulus.</p>
+ * A field based on powers of a generator integer, modulo some modulus.
  *
- * @author Sean Owen
  * @see io.github.yuroyami.kiteqr.common.reedsolomon.GenericGF
  */
 internal class ModulusGF private constructor(modulus: Int, generator: Int) {

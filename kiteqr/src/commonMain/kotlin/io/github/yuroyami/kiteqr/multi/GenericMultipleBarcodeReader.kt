@@ -37,7 +37,6 @@ import io.github.yuroyami.kiteqr.ResultPoint
  * That is, instead of passing a [Reader] a caller might pass
  * `ByQuadrantReader(reader)`.
  *
- * @author Sean Owen
  */
 class GenericMultipleBarcodeReader(private val delegate: Reader) : MultipleBarcodeReader {
 

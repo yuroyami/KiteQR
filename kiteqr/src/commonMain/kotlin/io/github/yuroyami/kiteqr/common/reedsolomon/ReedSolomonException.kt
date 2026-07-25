@@ -18,9 +18,8 @@
 package io.github.yuroyami.kiteqr.common.reedsolomon
 
 /**
- * <p>Thrown when an exception occurs during Reed-Solomon decoding, such as when
- * there are too many errors to correct.</p>
+ * Thrown when an exception occurs during Reed-Solomon decoding, such as when
+ * there are too many errors to correct.
  *
- * @author Sean Owen
  */
 class ReedSolomonException(message: String) : Exception(message)

@@ -21,9 +21,8 @@ import io.github.yuroyami.kiteqr.BarcodeFormat
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Implements decoding of the EAN-8 format.</p>
+ * Implements decoding of the EAN-8 format.
  *
- * @author Sean Owen
  */
 class EAN8Reader : UPCEANReader() {
 

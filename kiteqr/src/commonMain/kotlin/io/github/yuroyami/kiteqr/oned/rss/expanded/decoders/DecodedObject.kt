@@ -28,9 +28,6 @@
 
 package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- */
 internal abstract class DecodedObject internal constructor(private val newPosition: Int) {
 
   fun getNewPosition(): Int {

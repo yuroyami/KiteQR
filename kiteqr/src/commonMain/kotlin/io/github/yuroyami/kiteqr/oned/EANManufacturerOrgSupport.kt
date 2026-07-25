@@ -24,7 +24,6 @@ package io.github.yuroyami.kiteqr.oned
  * <a href="http://en.wikipedia.org/wiki/List_of_GS1_country_codes">
  * http://en.wikipedia.org/wiki/List_of_GS1_country_codes</a>.
  *
- * @author Sean Owen
  */
 internal class EANManufacturerOrgSupport {
 

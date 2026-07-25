@@ -29,8 +29,6 @@ import io.github.yuroyami.kiteqr.NotFoundException
  *
  * Faster mobile devices and all desktop applications should probably use HybridBinarizer instead.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
  */
 open class GlobalHistogramBinarizer(source: LuminanceSource) : Binarizer(source) {
 

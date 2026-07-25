@@ -30,10 +30,6 @@ package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
 import io.github.yuroyami.kiteqr.FormatException
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 internal class DecodedNumeric @Throws(FormatException::class) internal constructor(
   newPosition: Int,
   private val firstDigit: Int,

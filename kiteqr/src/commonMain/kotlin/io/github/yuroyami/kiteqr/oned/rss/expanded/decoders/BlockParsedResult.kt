@@ -28,10 +28,6 @@
 
 package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
-/**
- * @author Pablo Orduña, University of Deusto (pablo.orduna@deusto.es)
- * @author Eduardo Castillejo, University of Deusto (eduardo.castillejo@deusto.es)
- */
 internal class BlockParsedResult internal constructor(
   private val decodedInformation: DecodedInformation?,
   private val finished: Boolean

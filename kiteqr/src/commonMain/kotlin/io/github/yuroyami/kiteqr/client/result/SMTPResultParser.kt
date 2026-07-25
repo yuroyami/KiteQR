@@ -20,10 +20,9 @@ package io.github.yuroyami.kiteqr.client.result
 import io.github.yuroyami.kiteqr.Result
 
 /**
- * <p>Parses an "smtp:" URI result, whose format is not standardized but appears to be like:
- * {@code smtp[:subject[:body]]}.</p>
+ * Parses an "smtp:" URI result, whose format is not standardized but appears to be like:
+ * `smtp[:subject[:body]]`.
  *
- * @author Sean Owen
  */
 class SMTPResultParser : ResultParser() {
 

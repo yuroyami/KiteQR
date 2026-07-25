@@ -30,9 +30,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * <p>Decodes Code 128 barcodes.</p>
+ * Decodes Code 128 barcodes.
  *
- * @author Sean Owen
  */
 class Code128Reader : OneDReader() {
 

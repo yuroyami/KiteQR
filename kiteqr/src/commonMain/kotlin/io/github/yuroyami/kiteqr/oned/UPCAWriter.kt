@@ -25,7 +25,6 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 /**
  * This object renders a UPC-A code as a [BitMatrix].
  *
- * @author qwandor@google.com (Andrew Walbran)
  */
 class UPCAWriter : Writer {
 

@@ -32,7 +32,6 @@ import io.github.yuroyami.kiteqr.Result
  *
  * http://www.mobicode.org.tw/files/OMIA%20Mobile%20Bar%20Code%20Standard%20v3.2.1.doc
  *
- * @author Sean Owen
  */
 internal class AddressBookDoCoMoResultParser : AbstractDoCoMoResultParser() {
 

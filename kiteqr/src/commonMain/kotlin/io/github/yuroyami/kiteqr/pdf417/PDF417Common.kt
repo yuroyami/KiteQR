@@ -19,10 +19,6 @@ package io.github.yuroyami.kiteqr.pdf417
 
 import io.github.yuroyami.kiteqr.common.detector.MathUtils
 
-/**
- * @author SITA Lab (kevin.osullivan@sita.aero)
- * @author Guenther Grau
- */
 object PDF417Common {
 
   const val NUMBER_OF_CODEWORDS = 929

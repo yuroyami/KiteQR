@@ -17,9 +17,6 @@
 
 package io.github.yuroyami.kiteqr.pdf417.decoder.ec
 
-/**
- * @author Sean Owen
- */
 internal class ModulusPoly internal constructor(field: ModulusGF, coefficients: IntArray) {
 
   private val field: ModulusGF

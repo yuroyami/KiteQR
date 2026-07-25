@@ -30,7 +30,6 @@ import io.github.yuroyami.kiteqr.NotFoundException
  * The implementation used can be controlled by calling [setGridSampler]
  * with an instance of a class which implements this interface.
  *
- * @author Sean Owen
  */
 abstract class GridSampler {
 

@@ -21,8 +21,6 @@ package io.github.yuroyami.kiteqr
  * This class is used to help decode images from files which arrive as RGB data from
  * an ARGB pixel array.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Betaminos
  */
 class RGBLuminanceSource(width: Int, height: Int, pixels: IntArray?) :
     GrayscaleLuminanceSource(width, height, toGrayscale(width, height, pixels)) {

@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.client.result
 /**
  * Represents a parsed result that encodes a product by an identifier of some kind.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 class ProductParsedResult internal constructor(
     private val productID: String,

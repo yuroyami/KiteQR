@@ -38,7 +38,6 @@ import kotlin.math.min
 /**
  * This implementation can detect and decode PDF417 codes in an image.
  *
- * @author Guenther Grau
  */
 class PDF417Reader : Reader, MultipleBarcodeReader {
 

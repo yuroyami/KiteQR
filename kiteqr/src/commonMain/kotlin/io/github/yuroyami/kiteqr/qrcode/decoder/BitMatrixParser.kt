@@ -20,9 +20,6 @@ package io.github.yuroyami.kiteqr.qrcode.decoder
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
-/**
- * @author Sean Owen
- */
 internal class BitMatrixParser(bitMatrix: BitMatrix) {
 
     private val bitMatrix: BitMatrix
@@ -43,7 +40,7 @@ internal class BitMatrixParser(bitMatrix: BitMatrix) {
     }
 
     /**
-     * <p>Reads format information from one of its two locations within the QR Code.</p>
+     * Reads format information from one of its two locations within the QR Code.
      *
      * @return [FormatInformation] encapsulating the QR Code's format info
      * @throws FormatException if both format information locations cannot be parsed as
@@ -88,7 +85,7 @@ internal class BitMatrixParser(bitMatrix: BitMatrix) {
     }
 
     /**
-     * <p>Reads version information from one of its two locations within the QR Code.</p>
+     * Reads version information from one of its two locations within the QR Code.
      *
      * @return [Version] encapsulating the QR Code's version
      * @throws FormatException if both version information locations cannot be parsed as
@@ -144,9 +141,9 @@ internal class BitMatrixParser(bitMatrix: BitMatrix) {
     }
 
     /**
-     * <p>Reads the bits in the [BitMatrix] representing the finder pattern in the
+     * Reads the bits in the [BitMatrix] representing the finder pattern in the
      * correct order in order to reconstruct the codewords bytes contained within the
-     * QR Code.</p>
+     * QR Code.
      *
      * @return bytes encoded within the QR Code
      * @throws FormatException if the exact number of bytes expected is not read

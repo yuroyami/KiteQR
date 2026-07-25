@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.FormatException
  * The Version object encapsulates attributes about a particular
  * size Data Matrix Code.
  *
- * @author bbrown@google.com (Brian Brown)
  */
 class Version private constructor(
     private val versionNumber: Int,

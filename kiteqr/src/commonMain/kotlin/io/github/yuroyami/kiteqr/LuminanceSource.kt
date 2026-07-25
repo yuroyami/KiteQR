@@ -24,7 +24,6 @@ package io.github.yuroyami.kiteqr
  * that one Reader does not modify the original luminance source and leave it in an unknown state
  * for other Readers in the chain.
  *
- * @author dswitkin@google.com (Daniel Switkin)
  */
 abstract class LuminanceSource protected constructor(
     private val width: Int,

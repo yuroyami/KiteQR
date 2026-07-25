@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * Represents a parsed result that encodes contact information, like that in an address book
  * entry.
  *
- * @author Sean Owen
  */
 class AddressBookParsedResult(
     private val names: Array<String?>?,

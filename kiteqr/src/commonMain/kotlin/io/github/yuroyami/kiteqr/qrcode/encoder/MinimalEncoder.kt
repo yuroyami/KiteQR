@@ -50,7 +50,6 @@ import io.github.yuroyami.kiteqr.qrcode.decoder.Version
  * "ŐŐŜ", the most compact representation uses two ECIs so that the string is encoded as
  * ECI(ISO-8859-2), BYTE(ŐŐ), ECI(ISO-8859-3), BYTE(Ŝ).
  *
- * @author Alex Geller
  */
 internal class MinimalEncoder
 /**

@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.FormatException
 /**
  * This object renders an UPC-E code as a [io.github.yuroyami.kiteqr.common.BitMatrix].
  *
- * @author 0979097955s@gmail.com (RX)
  */
 class UPCEWriter : UPCEANWriter() {
 

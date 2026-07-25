@@ -20,7 +20,6 @@ package io.github.yuroyami.kiteqr.common
 /**
  * Interface to navigate a sequence of ECIs and bytes.
  *
- * @author Alex Geller
  */
 interface ECIInput {
 

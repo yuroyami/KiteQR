@@ -28,7 +28,6 @@ import kotlin.math.abs
 /**
  * Generates Aztec 2D barcodes.
  *
- * @author Rustam Abdullaev
  */
 object Encoder {
 

@@ -20,9 +20,6 @@ package io.github.yuroyami.kiteqr.datamatrix.decoder
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
-/**
- * @author bbrown@google.com (Brian Brown)
- */
 internal class BitMatrixParser(bitMatrix: BitMatrix) {
 
     private val mappingBitMatrix: BitMatrix

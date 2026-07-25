@@ -27,11 +27,9 @@ import io.github.yuroyami.kiteqr.qrcode.detector.Detector
 import io.github.yuroyami.kiteqr.qrcode.detector.FinderPatternInfo
 
 /**
- * <p>Encapsulates logic that can detect one or more QR Codes in an image, even if the QR Code
- * is rotated or skewed, or partially obscured.</p>
+ * Encapsulates logic that can detect one or more QR Codes in an image, even if the QR Code
+ * is rotated or skewed, or partially obscured.
  *
- * @author Sean Owen
- * @author Hannes Erven
  */
 class MultiDetector(image: BitMatrix) : Detector(image) {
 

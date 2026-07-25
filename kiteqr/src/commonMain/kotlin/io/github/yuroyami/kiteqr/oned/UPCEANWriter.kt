@@ -18,11 +18,9 @@
 package io.github.yuroyami.kiteqr.oned
 
 /**
- * <p>Encapsulates functionality and implementation that is common to UPC and EAN families
- * of one-dimensional barcodes.</p>
+ * Encapsulates functionality and implementation that is common to UPC and EAN families
+ * of one-dimensional barcodes.
  *
- * @author aripollak@gmail.com (Ari Pollak)
- * @author dsbnatut@gmail.com (Kazuki Nishiura)
  */
 abstract class UPCEANWriter : OneDimensionalCodeWriter() {
 

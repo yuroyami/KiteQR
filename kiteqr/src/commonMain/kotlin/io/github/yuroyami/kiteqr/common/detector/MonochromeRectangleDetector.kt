@@ -27,7 +27,6 @@ import kotlin.math.max
  * It looks within a mostly white region of an image for a region of black and white, but mostly
  * black. It returns the four corners of the region, as best it can determine.
  *
- * @author Sean Owen
  */
 @Deprecated("without replacement since 3.3.0")
 class MonochromeRectangleDetector(private val image: BitMatrix) {

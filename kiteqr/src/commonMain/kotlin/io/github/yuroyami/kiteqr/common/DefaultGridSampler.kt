@@ -19,9 +19,6 @@ package io.github.yuroyami.kiteqr.common
 
 import io.github.yuroyami.kiteqr.NotFoundException
 
-/**
- * @author Sean Owen
- */
 class DefaultGridSampler : GridSampler() {
 
   override fun sampleGrid(

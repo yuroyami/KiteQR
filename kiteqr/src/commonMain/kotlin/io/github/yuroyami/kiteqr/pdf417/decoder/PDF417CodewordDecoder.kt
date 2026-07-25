@@ -20,10 +20,6 @@ package io.github.yuroyami.kiteqr.pdf417.decoder
 import io.github.yuroyami.kiteqr.common.detector.MathUtils
 import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 
-/**
- * @author Guenther Grau
- * @author creatale GmbH (christoph.schulz@creatale.de)
- */
 internal object PDF417CodewordDecoder {
 
   private val RATIOS_TABLE: Array<FloatArray> =

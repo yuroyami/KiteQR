@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * Represents a parsed result that encodes a geographic coordinate, with latitude,
  * longitude and altitude.
  *
- * @author Sean Owen
  */
 class GeoParsedResult internal constructor(
     private val latitude: Double,

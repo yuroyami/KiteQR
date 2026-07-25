@@ -20,10 +20,6 @@ package io.github.yuroyami.kiteqr.maxicode.decoder
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
-/**
- * @author mike32767
- * @author Manuel Kasten
- */
 internal class BitMatrixParser
 /**
  * @param bitMatrix [BitMatrix] to parse

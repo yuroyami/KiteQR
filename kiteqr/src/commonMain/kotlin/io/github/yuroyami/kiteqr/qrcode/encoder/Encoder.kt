@@ -31,10 +31,6 @@ import io.github.yuroyami.kiteqr.qrcode.decoder.Mode
 import io.github.yuroyami.kiteqr.qrcode.decoder.Version
 import kotlin.math.max
 
-/**
- * @author satorux@google.com (Satoru Takabayashi) - creator
- * @author dswitkin@google.com (Daniel Switkin) - ported from C++
- */
 object Encoder {
 
     // The original table is defined in the table 5 of JISX0510:2004 (p.19).

@@ -21,7 +21,6 @@ package io.github.yuroyami.kiteqr.client.result
  * A simple result type encapsulating a string that has no further
  * interpretation.
  *
- * @author Sean Owen
  */
 class TextParsedResult(
     private val text: String?,

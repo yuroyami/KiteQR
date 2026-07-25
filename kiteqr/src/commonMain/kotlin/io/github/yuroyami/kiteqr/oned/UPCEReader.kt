@@ -22,11 +22,10 @@ import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
 /**
- * <p>Implements decoding of the UPC-E format.</p>
- * <p><a href="http://www.barcodeisland.com/upce.phtml">This</a> is a great reference for
- * UPC-E information.</p>
+ * Implements decoding of the UPC-E format.
+ * <a href="http://www.barcodeisland.com/upce.phtml">This</a> is a great reference for
+ * UPC-E information.
  *
- * @author Sean Owen
  */
 class UPCEReader : UPCEANReader() {
 

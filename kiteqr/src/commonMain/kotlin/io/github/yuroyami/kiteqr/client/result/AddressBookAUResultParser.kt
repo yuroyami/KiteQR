@@ -25,7 +25,6 @@ import io.github.yuroyami.kiteqr.Result
  * http://www.au.kddi.com/ezfactory/tec/two_dimensions/index.html</a>.
  * (Thanks to Yuzo for translating!)
  *
- * @author Sean Owen
  */
 class AddressBookAUResultParser : ResultParser() {
 

@@ -19,9 +19,6 @@ package io.github.yuroyami.kiteqr.client.result
 
 import io.github.yuroyami.kiteqr.Result
 
-/**
- * @author Sean Owen
- */
 internal class BookmarkDoCoMoResultParser : AbstractDoCoMoResultParser() {
 
     override fun parse(result: Result): URIParsedResult? {

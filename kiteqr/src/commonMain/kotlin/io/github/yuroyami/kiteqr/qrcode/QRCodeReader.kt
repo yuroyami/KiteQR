@@ -38,7 +38,6 @@ import kotlin.math.round
 /**
  * This implementation can detect and decode QR Codes in an image.
  *
- * @author Sean Owen
  */
 open class QRCodeReader : Reader {
 

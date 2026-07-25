@@ -21,10 +21,6 @@ import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
 import io.github.yuroyami.kiteqr.qrcode.decoder.Mode
 import io.github.yuroyami.kiteqr.qrcode.decoder.Version
 
-/**
- * @author satorux@google.com (Satoru Takabayashi) - creator
- * @author dswitkin@google.com (Daniel Switkin) - ported from C++
- */
 class QRCode {
 
     private var mode: Mode? = null

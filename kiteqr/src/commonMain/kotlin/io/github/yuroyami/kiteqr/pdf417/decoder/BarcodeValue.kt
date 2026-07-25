@@ -19,9 +19,6 @@ package io.github.yuroyami.kiteqr.pdf417.decoder
 
 import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 
-/**
- * @author Guenther Grau
- */
 class BarcodeValue {
   private val values: MutableMap<Int, Int> = HashMap()
 

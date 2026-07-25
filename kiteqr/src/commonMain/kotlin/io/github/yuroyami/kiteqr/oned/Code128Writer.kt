@@ -23,7 +23,6 @@ import io.github.yuroyami.kiteqr.EncodeHintType
 /**
  * This object renders a CODE128 code as a [io.github.yuroyami.kiteqr.common.BitMatrix].
  *
- * @author erik.barbara@gmail.com (Erik Barbara)
  */
 class Code128Writer : OneDimensionalCodeWriter() {
 

@@ -22,7 +22,6 @@ package io.github.yuroyami.kiteqr
  * This includes, but is not limited to, failing checksums / error correction algorithms, being
  * unable to locate finder timing patterns, and so on.
  *
- * @author Sean Owen
  */
 abstract class ReaderException : Exception {
 

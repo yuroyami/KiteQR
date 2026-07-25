@@ -34,8 +34,6 @@ import kotlin.math.max
  * Encapsulates functionality and implementation that is common to all families
  * of one-dimensional barcodes.
  *
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
  */
 abstract class OneDReader : Reader {
 
@@ -169,8 +167,8 @@ abstract class OneDReader : Reader {
     }
 
     /**
-     * <p>Attempts to decode a one-dimensional barcode format given a single row of
-     * an image.</p>
+     * Attempts to decode a one-dimensional barcode format given a single row of
+     * an image.
      *
      * @param rowNumber row number from top of the row
      * @param row the black/white pixel data of the row

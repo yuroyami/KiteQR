@@ -27,10 +27,6 @@ import io.github.yuroyami.kiteqr.common.BitArray
 import io.github.yuroyami.kiteqr.oned.rss.RSS14Reader
 import io.github.yuroyami.kiteqr.oned.rss.expanded.RSSExpandedReader
 
-/**
- * @author dswitkin@google.com (Daniel Switkin)
- * @author Sean Owen
- */
 class MultiFormatOneDReader(hints: Map<DecodeHintType, *>?) : OneDReader() {
 
     private val readers: Array<OneDReader>

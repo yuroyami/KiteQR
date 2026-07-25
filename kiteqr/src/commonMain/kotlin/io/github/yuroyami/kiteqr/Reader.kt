@@ -26,8 +26,6 @@ package io.github.yuroyami.kiteqr
  * See [MultiFormatReader], which attempts to determine what barcode
  * format is present within the image as well, and then decodes it accordingly.
  *
- * @author Sean Owen
- * @author dswitkin@google.com (Daniel Switkin)
  */
 interface Reader {
 

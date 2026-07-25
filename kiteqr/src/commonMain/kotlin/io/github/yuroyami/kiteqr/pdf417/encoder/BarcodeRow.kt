@@ -17,9 +17,6 @@
 
 package io.github.yuroyami.kiteqr.pdf417.encoder
 
-/**
- * @author Jacob Haynes
- */
 internal class BarcodeRow
 /**
  * Creates a Barcode row of the width

@@ -22,7 +22,6 @@ import io.github.yuroyami.kiteqr.Result
 /**
  * Parses a "tel:" URI result, which specifies a phone number.
  *
- * @author Sean Owen
  */
 class TelResultParser : ResultParser() {
 

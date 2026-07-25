@@ -32,7 +32,6 @@ import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
  * - If the input contains a character that is not in ISO-8859-1 then the last two entries in the list will be the
  *   UTF-8 encoder and the UTF-16BE encoder.
  *
- * @author Alex Geller
  */
 class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1: Int) {
 

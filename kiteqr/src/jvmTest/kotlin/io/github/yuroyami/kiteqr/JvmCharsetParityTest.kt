@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 yuroyami — Apache-2.0.
+ * Copyright 2026 yuroyami. Apache-2.0.
  */
 package io.github.yuroyami.kiteqr
 
@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins KiteQR's pure-Kotlin codecs to the JVM's own, which is what upstream
- * ZXing runs on — so "byte-identical to ZXing" is checked rather than assumed.
+ * ZXing runs on, so "byte-identical to ZXing" is checked rather than assumed.
  *
  * The generated tables were built from this same source, so any drift means
  * either the generator or a hand-edit broke them. This test only runs on the

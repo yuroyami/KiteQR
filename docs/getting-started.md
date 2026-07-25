@@ -25,8 +25,8 @@ kotlin {
 }
 ```
 
-The core has a single transitive dependency, `kotlin-stdlib`. It works in a plain
-Android or JVM project too — just add it to your normal `dependencies { }` block.
+The core has a single transitive dependency, `kotlin-stdlib`. It also works in a
+plain Android or JVM project. Add it to your normal `dependencies { }` block.
 
 ## Generate a QR code
 
@@ -45,8 +45,8 @@ val svg: String    = matrix.toSvg()              // vector
 val png: ByteArray = matrix.toPng(scale = 8)     // raster bytes
 ```
 
-`toSvg` and `toPng` are extensions in `io.github.yuroyami.kiteqr.render`, a
-different package from `Qr`, so they need their own imports.
+`toSvg` and `toPng` are extensions in `io.github.yuroyami.kiteqr.render`. That
+is a different package from `Qr`, so they need their own imports.
 
 ## Scan a QR code
 
@@ -62,11 +62,11 @@ println(text)
 
 `Result.getText()` returns `String?`, not `String`.
 
-From a camera frame (YUV), use `PlanarYUVLuminanceSource`. To scan *any* supported
-symbology at once, use the multi-format reader instead of `Qr`.
+From a camera frame (YUV), use `PlanarYUVLuminanceSource`. To scan every
+supported barcode format at once, use the multi-format reader instead of `Qr`.
 
 ## Next
 
-- [Generating codes](generating.md) — modes, ECI charsets, versions, masks.
-- [Rendering](rendering.md) — SVG and PNG options, colours, quiet zone.
-- [Compose binding](compose.md) — the `QrCode` composable.
+- [Generating codes](generating.md): modes, ECI charsets, versions, masks.
+- [Rendering](rendering.md): SVG and PNG options, colors, quiet zone.
+- [Compose binding](compose.md): the `QrCode` composable.

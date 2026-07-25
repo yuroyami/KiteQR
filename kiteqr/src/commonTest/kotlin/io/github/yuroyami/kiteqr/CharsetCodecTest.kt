@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 yuroyami — Apache-2.0.
+ * Copyright 2026 yuroyami. Apache-2.0.
  */
 package io.github.yuroyami.kiteqr
 
@@ -25,7 +25,7 @@ class CharsetCodecTest {
     fun big5_decodes_duplicate_only_mappings() {
         // Big5 has code points reachable by two byte pairs. Only one of them is
         // produced when encoding, so a decode table derived by inverting the
-        // encoder silently lost these — they decoded to U+FFFD instead.
+        // encoder silently lost these. They decoded to U+FFFD instead.
         val big5 = cs("Big5")
         val expected = listOf(
             bytes(0xA1, 0x5A) to '＿',

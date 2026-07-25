@@ -1,7 +1,7 @@
 # Supported platforms
 
-The `:kiteqr` engine is pure common Kotlin — `kotlin-stdlib` only, no
-`expect`/`actual`, no `java.*`, no native binaries — so the same code compiles
+The `:kiteqr` engine is pure common Kotlin. It uses `kotlin-stdlib` only, with
+no `expect`/`actual`, no `java.*` and no native binaries. The same code compiles
 and runs on every target below.
 
 `:kiteqr-compose` builds for fewer of them, because it can only go where Compose
@@ -25,8 +25,8 @@ columns.
 | `wasmWasi` | Node | no |
 
 That is 22 targets for `:kiteqr` and 7 for `:kiteqr-compose`. The Apple targets
-are Arm-only apart from `iosX64` — neither module builds `macosX64`, `tvosX64`
-or `watchosX64`.
+are Arm-only apart from `iosX64`. Neither module builds `macosX64`, `tvosX64` or
+`watchosX64`.
 
 ## What needs a platform
 
@@ -36,8 +36,8 @@ Only drawing onto a screen. That lives in the opt-in
 ## What has actually been run
 
 Targets being declared is not the same as targets being tested. The test suite
-has only been executed on the JVM; the Kotlin/Native, JS, Wasm and Android
+has only been executed on the JVM. The Kotlin/Native, JS, Wasm and Android
 target tests have never been run in this tree, and no CI workflow runs them
-either. Cross-target compilation is checked via
-`compileCommonMainKotlinMetadata`, and per-target binaries may need the relevant
+either. Cross-target compilation is checked with
+`compileCommonMainKotlinMetadata`. Per-target binaries may need the relevant
 Kotlin/Native toolchains on first build.

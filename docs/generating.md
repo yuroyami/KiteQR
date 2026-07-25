@@ -14,12 +14,12 @@ val matrix = Qr.encode(
 )
 ```
 
-`Qr.encode` returns a tight module `BitMatrix` — one cell per module, no quiet
+`Qr.encode` returns a tight module `BitMatrix`: one cell per module, no quiet
 zone, no scaling. Render it with [`toSvg()` / `toPng()`](rendering.md) or the
 [Compose binding](compose.md).
 
 Numeric, alphanumeric, byte and Kanji (Shift_JIS) modes all work, as does the
-full ECI charset family. Mode selection uses ZXing's ordinary chooser.
+full ECI charset family. Mode selection uses the ordinary chooser.
 
 ## Beyond the four parameters
 
@@ -30,12 +30,12 @@ to `QRCodeWriter` (which scales and adds a margin) or `Encoder` (which returns a
 | Hint | Effect |
 |---|---|
 | `QR_MASK_PATTERN` | Pins the mask (0..7) instead of letting the encoder score them. |
-| `QR_COMPACT` | Switches to byte mode and runs ZXing's `MinimalEncoder`. |
+| `QR_COMPACT` | Switches to byte mode and runs `MinimalEncoder`. |
 | `GS1_FORMAT` | Encodes a GS1 payload. |
 | `ERROR_CORRECTION` | EC level. `QRCodeWriter` defaults to `L`, where `Qr.encode` defaults to `M`. |
 | `MARGIN` | Quiet zone, in modules, for the writers that scale. |
 
-`MinimalEncoder` — ZXing's optimiser that searches for the smallest encoding —
+`MinimalEncoder` is the optimizer that searches for the smallest encoding. It
 runs only when `QR_COMPACT` is set. `Qr.encode` never sets it, so the facade
 does not use it.
 
@@ -54,12 +54,12 @@ val matrix = QRCodeWriter().encode(
 )
 ```
 
-Note the difference in contract. `Qr.encode` gives you a tight matrix;
+Note the difference in contract. `Qr.encode` gives you a tight matrix.
 `QRCodeWriter` and `MultiFormatWriter` give you one already scaled to the
 requested width and height, with a margin. Do not pass a scaled matrix to
 `toSvg()` / `toPng()` without setting `quietZone = 0`, or you get two margins.
 
-## Any symbology
+## Other barcode formats
 
 For Aztec, Data Matrix, PDF417 and the 1D families, use `MultiFormatWriter`,
 which returns a ready-scaled `BitMatrix`:
@@ -73,4 +73,4 @@ val dm  = MultiFormatWriter().encode("payload", BarcodeFormat.DATA_MATRIX, 240, 
 ```
 
 Per-format options go in the hints map (`EncodeHintType.MARGIN`,
-`ERROR_CORRECTION`, `CHARACTER_SET`, …).
+`ERROR_CORRECTION`, `CHARACTER_SET`, and the format-specific ones).

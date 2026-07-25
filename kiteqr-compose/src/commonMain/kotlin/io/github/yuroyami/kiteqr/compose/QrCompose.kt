@@ -89,7 +89,7 @@ fun DrawScope.drawQrCode(
 }
 
 /**
- * Rasterises [this] matrix into an [ImageBitmap] — useful for `Image(bitmap = ...)`,
+ * Rasterises [this] matrix into an [ImageBitmap]. Useful for `Image(bitmap = ...)`,
  * sharing, or saving. [scale] is pixels per module.
  */
 fun BitMatrix.toImageBitmap(

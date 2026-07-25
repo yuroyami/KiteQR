@@ -29,7 +29,7 @@ import io.github.yuroyami.kiteqr.qrcode.encoder.Encoder
 object Qr {
 
     /**
-     * Encodes [contents] into a tight QR [BitMatrix] — one cell per module, no
+     * Encodes [contents] into a tight QR [BitMatrix]: one cell per module, no
      * quiet zone, no scaling. Add margins and scale at render time with
      * `toSvg()` / `toPng()` (see `io.github.yuroyami.kiteqr.render`).
      *

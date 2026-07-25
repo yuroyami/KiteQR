@@ -17,7 +17,7 @@ package io.github.yuroyami.kiteqr.render
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
 /**
- * Renders a [BitMatrix] to a standalone SVG string — true vector output, no
+ * Renders a [BitMatrix] to a standalone SVG string: true vector output, no
  * rasteriser, no platform. Each dark module becomes a 1×1 path cell, so the
  * whole symbol is a single `<path>`.
  *

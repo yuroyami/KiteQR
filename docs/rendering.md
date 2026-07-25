@@ -1,10 +1,10 @@
 # Rendering
 
-`Qr.encode(...)` returns a tight `BitMatrix` — one cell per module, no margin,
-no scaling. Turn it into something you can show or save with the extensions in
-`io.github.yuroyami.kiteqr.render`, which is a different package from `Qr` and
-needs its own imports. All of it is common code — no platform, no UI framework,
-no rasteriser.
+`Qr.encode(...)` returns a tight `BitMatrix`: one cell per module, no margin, no
+scaling. Turn it into something you can show or save with the extensions in
+`io.github.yuroyami.kiteqr.render`. That is a different package from `Qr`, so it
+needs its own imports. All of it is common code, with no platform, no UI
+framework and no rasterizer.
 
 `MultiFormatWriter` and `QRCodeWriter`, unlike `Qr.encode`, return a matrix that
 is already scaled and already has a margin. Pass `quietZone = 0` when rendering
@@ -23,9 +23,9 @@ val svg: String = Qr.encode("hello").toSvg(
 )
 ```
 
-The whole symbol is emitted as a single `<path>` (one sub-path per dark module)
-with `shape-rendering="crispEdges"`, so it scales infinitely and stays sharp.
-Drop it into an `<img>`, an HTML page, a PDF, or print it.
+The whole symbol is emitted as a single `<path>`, one sub-path per dark module,
+with `shape-rendering="crispEdges"`. It scales to any size and stays sharp. Drop
+it into an `<img>`, an HTML page, a PDF, or print it.
 
 ## PNG (raster)
 
@@ -40,12 +40,12 @@ val png: ByteArray = Qr.encode("hello").toPng(
 )
 ```
 
-`toPng` uses KiteQR's own dependency-free PNG encoder (8-bit truecolour, stored
-DEFLATE), so you get valid image bytes on every target with zero native code.
+`toPng` uses KiteQR's own dependency-free PNG encoder (8-bit truecolor, stored
+DEFLATE), so you get valid image bytes on every target with no native code.
 Write them to a file, a `data:` URL, or a network response.
 
 ## Drawing on screen
 
-To draw onto a Compose surface (with seam-free run merging, `ImageBitmap`
-output, and the `QrCode` composable), add `kiteqr-compose` — see
+To draw onto a Compose surface, add `kiteqr-compose`. It gives you seam-free run
+merging, `ImageBitmap` output, and the `QrCode` composable. See
 [Compose binding](compose.md).

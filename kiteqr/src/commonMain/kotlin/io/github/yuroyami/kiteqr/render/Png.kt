@@ -18,7 +18,7 @@ package io.github.yuroyami.kiteqr.render
  * A tiny, dependency-free PNG encoder.
  *
  * It writes a fully-valid PNG using only *stored* (uncompressed) DEFLATE blocks,
- * so there is no compressor to get wrong — the output is larger than an
+ * so there is no compressor to get wrong. The output is larger than an
  * optimised PNG but decodes everywhere. That trade-off is fine for barcodes,
  * which are small and mostly flat. 8-bit truecolour (RGB), no interlace.
  *

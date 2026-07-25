@@ -1,5 +1,5 @@
 /*
- * DoubleByteCharset — generic DBCS walker (Shift_JIS, Big5, EUC-KR, GBK/GB18030
+ * DoubleByteCharset: generic DBCS walker (Shift_JIS, Big5, EUC-KR, GBK/GB18030
  * BMP coverage). Driven by three generated structures:
  *
  *   - singleByte: 256-char String. For a byte value that stands alone (i.e. is

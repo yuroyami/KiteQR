@@ -1,5 +1,5 @@
 /*
- * SingleByteCharset — drives any single-byte charset from a generated 256-char
+ * SingleByteCharset: drives any single-byte charset from a generated 256-char
  * decode table. Table char U+FFFF marks "this byte value is undefined".
  *
  * The decode table is authoritative and comes straight from the JVM decoder

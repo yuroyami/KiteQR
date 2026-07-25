@@ -1,5 +1,5 @@
 /*
- * KiteCharset — pure-common-Kotlin replacement for java.nio.charset.Charset,
+ * KiteCharset: pure-common-Kotlin replacement for java.nio.charset.Charset,
  * scoped to exactly the character sets QR code (ISO 18004) needs.
  *
  * No java.* at runtime. The four "core" charsets (UTF-8, ISO-8859-1, US-ASCII,
@@ -152,7 +152,7 @@ internal const val SUBSTITUTE_BYTE: Int = 0x3F // '?'
  * Number of Unicode code points in this string, counting a surrogate pair once.
  *
  * Encoders size their output from this rather than from `length`, so an
- * unmappable non-BMP character yields a single `?` — as the JVM does — instead
+ * unmappable non-BMP character yields a single `?` (as the JVM does) instead
  * of one per UTF-16 unit.
  */
 internal fun String.codePointCount(): Int {

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 yuroyami — Apache-2.0.
+ * Copyright 2026 yuroyami. Apache-2.0.
  */
 package io.github.yuroyami.kiteqr
 
@@ -18,8 +18,8 @@ import kotlin.test.assertTrue
  * Regression: `CharacterSetECI` resolves charsets by its own enum constant name
  * ("ISO8859_2"), which is spelled differently from the canonical charset name
  * ("ISO-8859-2"). When the generated alias lists were empty, every ISO-8859-x
- * ECI reported itself unsupported and the decoders — which turn a null ECI into
- * a FormatException — refused to read those symbols at all.
+ * ECI reported itself unsupported and the decoders (which turn a null ECI into
+ * a FormatException) refused to read those symbols at all.
  */
 class CharsetEciTest {
 

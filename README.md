@@ -1,23 +1,24 @@
 # KiteQR
 
-A Kotlin Multiplatform port of ZXing's `core`: scan, decode, generate and render
-barcodes from `commonMain`, with no platform code underneath.
+Scan, decode, generate and render barcodes from `commonMain` on Kotlin
+Multiplatform. The API is ZXing's, so code you wrote against ZXing on Android
+reads the same here.
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.yuroyami/kiteqr)](https://central.sonatype.com/artifact/io.github.yuroyami/kiteqr)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
+**[Documentation](https://yuroyami.github.io/KiteQR/)** · a guide per task, plus
+the generated API reference.
+
 ## What you get
 
-ZXing is the reference barcode implementation and it is written in Java, so a
-Kotlin Multiplatform project normally binds a different engine on each target.
-KiteQR is ZXing's `core` module translated class-for-class into common Kotlin —
-all 239 classes, including the readers, the writers, the Reed–Solomon math, the
-detectors and the ECI layer. There is no `expect`/`actual`, no `import java.*`,
-and nothing on the classpath but `kotlin-stdlib`. The character-set layer is the
-one part that is not a translation, because common Kotlin has no
-`java.nio.charset`; KiteQR carries its own generated tables instead, checked
-byte-for-byte against the JVM's.
+One library that runs on every Kotlin Multiplatform target. There is no
+`expect`/`actual`, no `import java.*`, and nothing on the classpath but
+`kotlin-stdlib`. It reads and writes QR codes, Aztec, Data Matrix, PDF417 and
+the 1D barcode families. It also renders a finished code to SVG or PNG in common
+code. The character-set tables ship inside the library, so Shift_JIS, GB18030,
+Big5 and the rest work on every target.
 
 ```kotlin
 import io.github.yuroyami.kiteqr.Qr
@@ -52,22 +53,25 @@ kotlin {
 }
 ```
 
-The core's only dependency is `kotlin-stdlib`. It works in a plain Android or
-JVM project as well — you do not have to be using Kotlin Multiplatform.
+The core's only dependency is `kotlin-stdlib`. The same artifact works in a
+plain Android or JVM project. You do not have to be using Kotlin Multiplatform.
 
 ## Two API shapes
 
-`Qr` is a two-function QR-only facade with Kotlin default arguments. Everything
-else is ZXing's Java-shaped API carried over unchanged: `getText()`,
-`getWidth()`, and raw `Map<EncodeHintType, *>` hint bags instead of named
-parameters.
+KiteQR has two API shapes over the same engine, and they do not look alike.
 
-The two also disagree about what a `BitMatrix` is. `Qr.encode` returns a tight
-matrix — one cell per module, no quiet zone, no scaling. `MultiFormatWriter.encode`
-returns a matrix already scaled to the width and height you asked for, with a
-margin. Same type, different contract. The render extensions below assume the
-tight form, so pass `quietZone = 0` when you hand them a writer's output or you
-get a margin around a margin.
+`Qr` is a QR-only facade. It gives you two functions and Kotlin default
+arguments. Every other entry point uses Java-style accessors instead:
+`getText()`, `getWidth()`, and a raw `Map<EncodeHintType, *>` of hints in place
+of named parameters.
+
+The two shapes also disagree about what a `BitMatrix` holds. `Qr.encode` returns
+a tight matrix: one cell per module, no quiet zone, no scaling.
+`MultiFormatWriter.encode` returns a matrix already scaled to the width and
+height you asked for, and that matrix already has a margin. The type is the
+same, but the contract is not. The render extensions below expect the tight
+form. Pass `quietZone = 0` when you render a writer's output, or the image ends
+up with two margins.
 
 ## What it does
 
@@ -82,18 +86,17 @@ val matrix = Qr.encode(
 )
 ```
 
-Those four parameters are the whole facade. Anything else — a fixed mask
-pattern (`EncodeHintType.QR_MASK_PATTERN`), a GS1 payload
-(`EncodeHintType.GS1_FORMAT`), or the byte-mode minimal-encoding optimiser
-(`EncodeHintType.QR_COMPACT`) — means dropping to `QRCodeWriter` or `Encoder`
-and building the hint map yourself. In particular the minimal encoder is off
-unless you set `QR_COMPACT`; `Qr.encode` never sets it, so it uses ZXing's
-ordinary mode chooser.
+Those four parameters are everything the facade offers. For anything else, use
+`QRCodeWriter` or `Encoder` and build the hint map yourself. That covers a fixed
+mask pattern (`EncodeHintType.QR_MASK_PATTERN`), a GS1 payload
+(`EncodeHintType.GS1_FORMAT`), and the byte-mode minimal-encoding optimizer
+(`EncodeHintType.QR_COMPACT`). The minimal encoder stays off unless you set
+`QR_COMPACT`. `Qr.encode` never sets it, so it uses the ordinary mode chooser.
 
-Numeric, alphanumeric, byte and Kanji modes all work. Kanji goes through the
-generated Shift_JIS table and round-trips in the test suite.
+Numeric, alphanumeric, byte and Kanji modes all work. The test suite encodes
+Kanji through the generated Shift_JIS table and reads it back unchanged.
 
-### Generate any other symbology
+### Generate other barcode formats
 
 ```kotlin
 import io.github.yuroyami.kiteqr.BarcodeFormat
@@ -122,11 +125,11 @@ println("${result.getBarcodeFormat()}: ${result.getText()}")
 ARGB, `GrayscaleLuminanceSource` for raw luminance bytes,
 `PlanarYUVLuminanceSource` for camera frames, and `InvertedLuminanceSource`.
 `LuminanceSource` is an abstract class, so subclass it for anything else.
-`Qr.decode` is the shorthand for the QR-only case and throws
-`NotFoundException` when it finds nothing.
+`Qr.decode` is the shorthand for the QR-only case. It throws `NotFoundException`
+when it finds nothing.
 
 `ResultParser.parseResult(result)` turns the decoded string into a typed
-`ParsedResult` — URL, Wi-Fi, vCard, geo, calendar, email, SMS and the rest.
+`ParsedResult`: URL, Wi-Fi, vCard, geo, calendar, email, SMS and the rest.
 `QRCodeMultiReader` and `GenericMultipleBarcodeReader` read several codes from
 one image.
 
@@ -138,8 +141,8 @@ val png = matrix.toPng(scale = 8, quietZone = 4, dark = 0x101418, light = 0xFFFF
 ```
 
 `toSvg` emits the whole symbol as one `<path>` with `shape-rendering="crispEdges"`.
-`toPng` writes 8-bit truecolour PNG through KiteQR's own encoder. Both are
-common code with no platform behind them. Pass `light = null` to `toSvg` for a
+`toPng` writes 8-bit truecolor PNG through KiteQR's own encoder. Both are common
+code with no platform behind them. Pass `light = null` to `toSvg` for a
 transparent background.
 
 ### Draw in Compose
@@ -158,7 +161,7 @@ QrCode(matrix, modifier = Modifier.size(240.dp), dark = Color.Black, light = Col
 ```
 
 Those five parameters are the whole composable. It fills the modifier's bounds,
-stays square and centred, and merges adjacent dark modules into horizontal runs
+stays square and centered, and merges adjacent dark modules into horizontal runs
 so there are no anti-aliasing seams.
 
 ## Formats
@@ -176,12 +179,12 @@ so there are no anti-aliasing seams.
 | `RSS_14`, `RSS_EXPANDED` | yes | no |
 | `UPC_EAN_EXTENSION` | yes | no |
 
-The four read-only formats have no writer upstream either; that is ZXing's
-shape, not a gap in the port.
+Those four have no encoder.
 
-The ECI layer covers 27 `CharacterSetECI` entries: the fifteen ISO-8859
-variants, four windows-125x, Cp437, US-ASCII, UTF-8, UTF-16BE, Shift_JIS,
-GB18030, Big5 and EUC-KR.
+A barcode names its character set with an ECI code (Extended Channel
+Interpretation). KiteQR covers 27 `CharacterSetECI` entries: the fifteen
+ISO-8859 variants, four windows-125x, Cp437, US-ASCII, UTF-8, UTF-16BE,
+Shift_JIS, GB18030, Big5 and EUC-KR.
 
 ## Targets
 
@@ -209,25 +212,24 @@ That is 22 targets for `kiteqr` and 7 for `kiteqr-compose`. Neither builds
 
 ## Limits
 
-### The detector has never seen a photograph
+### The detector has never been tested on a photograph
 
-There are 22 tests over about 43,800 lines of code. Every decode test encodes a
-matrix, renders it with this library, and reads it straight back —
-pixel-perfect, axis-aligned, evenly lit. None of ZXing's 146 test classes were
-ported, and none of its 2,426-file photographic blackbox corpus. So
-`FinderPatternFinder`, `AlignmentPatternFinder`, `WhiteRectangleDetector`,
-`PerspectiveTransform` and `HybridBinarizer` have never been run against a
-camera frame, a skewed symbol, a blurred one or a damaged one. The code is a
-faithful translation of upstream, but all that has been demonstrated is that it
-compiles and handles the clean case. This is the largest correctness risk in the
-project, and it is the reason to test KiteQR against your own inputs before
-shipping.
+The detection code has only ever been tested on images this library rendered
+itself, never on photos. There are 22 tests over about 43,800 lines of code.
+Every decode test encodes a matrix, renders it, and reads it straight back. That
+input is pixel-perfect, axis-aligned and evenly lit.
+
+So `FinderPatternFinder`, `AlignmentPatternFinder`, `WhiteRectangleDetector`,
+`PerspectiveTransform` and `HybridBinarizer` have never run against a camera
+frame. They have never run against a skewed, blurred or damaged symbol either.
+This is the largest correctness risk in the project. Test KiteQR against your
+own images before you ship.
 
 ### Only the JVM has been run
 
-22 targets are declared and the metadata compiles, but no test has been executed
+KiteQR declares 22 targets and the metadata compiles. No test has been executed
 on Native, JS, Wasm or Android in this tree. The only GitHub Actions workflow
-builds and deploys the documentation; nothing runs the test suite on a push, on
+builds and deploys the documentation. Nothing runs the test suite on a push, on
 any target.
 
 ### Smaller things
@@ -245,23 +247,11 @@ any target.
   [docs/compatibility.md](docs/compatibility.md).
 - 0.1.0 is not a stable API. There is no ABI guard on this repository yet.
 
-## Documentation
-
-[Guides and the full API reference](https://yuroyami.github.io/KiteQR/) —
-[getting started](https://yuroyami.github.io/KiteQR/getting-started/),
-[generating](https://yuroyami.github.io/KiteQR/generating/),
-[scanning](https://yuroyami.github.io/KiteQR/scanning/),
-[rendering](https://yuroyami.github.io/KiteQR/rendering/),
-[Compose](https://yuroyami.github.io/KiteQR/compose/),
-[platforms](https://yuroyami.github.io/KiteQR/platforms/),
-[ZXing compatibility](https://yuroyami.github.io/KiteQR/compatibility/).
-
 ## License
 
 Apache-2.0. KiteQR is a derivative work of
-[ZXing](https://github.com/zxing/zxing), also Apache-2.0. Each ported file keeps
-its upstream header and a pointer to its origin; see [NOTICE](NOTICE) for full
-attribution.
+[ZXing](https://github.com/zxing/zxing), which is also Apache-2.0. See
+[NOTICE](NOTICE) for full attribution.
 
 Part of the Kite family: [KiteCore](https://github.com/yuroyami/KiteCore),
 [KitePDF](https://github.com/yuroyami/KitePDF),

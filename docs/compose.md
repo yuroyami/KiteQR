@@ -1,7 +1,7 @@
 # Compose binding
 
 `kiteqr-compose` draws a `BitMatrix` onto a Compose Multiplatform surface. The
-core engine stays UI-free; everything Compose-specific lives in this opt-in
+core engine stays UI-free. Everything Compose-specific lives in this opt-in
 artifact.
 
 Like the core, it is not published. Run `./gradlew publishToMavenLocal`, add
@@ -33,12 +33,12 @@ fun Ticket() {
 }
 ```
 
-It fills the modifier's bounds, stays square and centred, and merges adjacent
+It fills the modifier's bounds, stays square and centered, and merges adjacent
 dark modules into horizontal runs so there are no anti-aliasing seams.
 
 ## Drawing yourself
 
-Need a custom canvas? `DrawScope.drawQrCode` puts the symbol wherever you want:
+For a custom canvas, `DrawScope.drawQrCode` puts the symbol wherever you want:
 
 ```kotlin
 Canvas(Modifier.fillMaxSize()) {
@@ -48,7 +48,7 @@ Canvas(Modifier.fillMaxSize()) {
 
 ## An `ImageBitmap`
 
-For `Image(bitmap = ...)`, sharing, or saving, rasterise to an `ImageBitmap`:
+For `Image(bitmap = ...)`, sharing, or saving, rasterize to an `ImageBitmap`:
 
 ```kotlin
 import io.github.yuroyami.kiteqr.compose.toImageBitmap

@@ -23,9 +23,9 @@ full ECI charset family. Mode selection uses the ordinary chooser.
 
 ## Beyond the four parameters
 
-Those four arguments are everything `Qr.encode` exposes. For anything else, drop
-to `QRCodeWriter` (which scales and adds a margin) or `Encoder` (which returns a
-`QRCode`) and pass an `EncodeHintType` map yourself:
+Those four arguments are everything `Qr.encode` exposes. For anything else, use
+`QRCodeWriter` or `Encoder` and pass an `EncodeHintType` map yourself.
+`QRCodeWriter` scales the matrix and adds a margin. `Encoder` returns a `QRCode`.
 
 | Hint | Effect |
 |---|---|

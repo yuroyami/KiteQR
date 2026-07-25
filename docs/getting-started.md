@@ -2,17 +2,6 @@
 
 ## Add the dependency
 
-KiteQR is not published. There is no `io.github.yuroyami:kiteqr` on Maven
-Central, so the coordinates below will not resolve until you build this
-repository and install it into your local Maven repository:
-
-```
-./gradlew publishToMavenLocal
-```
-
-Then add `mavenLocal()` to your `dependencyResolutionManagement` repositories
-and declare it as normal:
-
 ```kotlin
 kotlin {
     sourceSets {

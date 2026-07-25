@@ -4,10 +4,10 @@ The `:kiteqr` engine is pure common Kotlin. It uses `kotlin-stdlib` only, with
 no `expect`/`actual`, no `java.*` and no native binaries. The same code compiles
 and runs on every target below.
 
-`:kiteqr-compose` builds for fewer of them, because it can only go where Compose
-Multiplatform goes, and its Android `minSdk` is 24 rather than 21. Mismatched
-target sets are the most common cause of a failed first build, so check both
-columns.
+`:kiteqr-compose` builds for fewer of them. It supports only the targets that
+Compose Multiplatform supports, and its Android `minSdk` is 24 rather than 21.
+Mismatched target sets are the most common cause of a failed first build, so
+check both columns.
 
 | Target | `:kiteqr` | `:kiteqr-compose` |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 Scan, decode, generate and render barcodes from `commonMain` on Kotlin
 Multiplatform. The API is [ZXing](https://github.com/zxing/zxing)'s, so code you
-wrote against ZXing on Android reads the same here.
+already wrote for Android reads the same here.
 
 There is no platform barcode API underneath, no `expect`/`actual`, and no JNI.
 The only dependency is `kotlin-stdlib`.
@@ -22,8 +22,7 @@ val text: String? = Qr.decode(RGBLuminanceSource(w, h, pixels)).getText()
 
 ## Modules
 
-Neither artifact is published yet. Build them with
-`./gradlew publishToMavenLocal`. See [Getting started](getting-started.md).
+Both artifacts are on Maven Central. See [Getting started](getting-started.md).
 
 | Artifact | What it gives you |
 |---|---|

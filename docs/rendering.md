@@ -24,8 +24,8 @@ val svg: String = Qr.encode("hello").toSvg(
 ```
 
 The whole symbol is emitted as a single `<path>`, one sub-path per dark module,
-with `shape-rendering="crispEdges"`. It scales to any size and stays sharp. Drop
-it into an `<img>`, an HTML page, a PDF, or print it.
+with `shape-rendering="crispEdges"`. It scales to any size and stays sharp. Put
+it in an `<img>`, an HTML page, or a PDF, or print it.
 
 ## PNG (raster)
 
@@ -41,8 +41,8 @@ val png: ByteArray = Qr.encode("hello").toPng(
 ```
 
 `toPng` uses KiteQR's own dependency-free PNG encoder (8-bit truecolor, stored
-DEFLATE), so you get valid image bytes on every target with no native code.
-Write them to a file, a `data:` URL, or a network response.
+DEFLATE). You get valid image bytes on every target, with no native code. Write
+them to a file, a `data:` URL, or a network response.
 
 ## Drawing on screen
 

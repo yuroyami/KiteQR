@@ -16,9 +16,9 @@ License at
 
     http://www.apache.org/licenses/LICENSE-2.0
 
-The Kotlin source under :kiteqr is a class-for-class translation of the ZXing
-`core` Java sources into pure common Kotlin — all 239 classes. Algorithm,
-structure and class layout are derived from ZXing. The original ZXing authors
+The Kotlin source under :kiteqr is a translation of all 239 classes of the
+ZXing `core` Java sources into pure common Kotlin. Algorithm, structure and
+class layout are derived from ZXing. The original ZXing authors
 are credited in the AUTHORS file of the upstream project. Each ported file
 retains the upstream Apache-2.0 header and a pointer to its origin.
 

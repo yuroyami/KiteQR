@@ -4,8 +4,7 @@
 core engine stays UI-free. Everything Compose-specific lives in this opt-in
 artifact.
 
-Like the core, it is not published. Run `./gradlew publishToMavenLocal`, add
-`mavenLocal()` to your repositories, then:
+Add it alongside the core:
 
 ```kotlin
 implementation("io.github.yuroyami:kiteqr-compose:0.1.0")
@@ -33,8 +32,8 @@ fun Ticket() {
 }
 ```
 
-It fills the modifier's bounds, stays square and centered, and merges adjacent
-dark modules into horizontal runs so there are no anti-aliasing seams.
+It fills the modifier's bounds and stays square and centered. It merges adjacent
+dark modules into horizontal runs, so there are no anti-aliasing seams.
 
 ## Drawing yourself
 

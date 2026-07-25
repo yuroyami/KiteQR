@@ -1,6 +1,6 @@
 site_name: KiteQR
 site_url: https://yuroyami.github.io/KiteQR/
-site_description: Scan and generate QR codes and the rest of the ZXing symbologies from common Kotlin, on every Kotlin Multiplatform target.
+site_description: "Scan and generate QR codes, Aztec, Data Matrix, PDF417 and the 1D barcode formats from common Kotlin, on every Kotlin Multiplatform target."
 site_author: yuroyami
 copyright: Apache-2.0
 

@@ -1,8 +1,8 @@
 # KiteQR
 
 Scan, decode, generate and render barcodes from `commonMain` on Kotlin
-Multiplatform. The API is ZXing's, so code you wrote against ZXing on Android
-reads the same here.
+Multiplatform. The API is ZXing's, so code you already wrote for Android reads
+the same here.
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.yuroyami/kiteqr)](https://central.sonatype.com/artifact/io.github.yuroyami/kiteqr)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
@@ -13,12 +13,12 @@ the generated API reference.
 
 ## What you get
 
-One library that runs on every Kotlin Multiplatform target. There is no
-`expect`/`actual`, no `import java.*`, and nothing on the classpath but
+KiteQR is one library and it runs on every Kotlin Multiplatform target. There is
+no `expect`/`actual`, no `import java.*`, and nothing on the classpath but
 `kotlin-stdlib`. It reads and writes QR codes, Aztec, Data Matrix, PDF417 and
-the 1D barcode families. It also renders a finished code to SVG or PNG in common
-code. The character-set tables ship inside the library, so Shift_JIS, GB18030,
-Big5 and the rest work on every target.
+the 1D barcode families. It also renders a finished barcode to SVG or PNG. The
+character-set tables ship inside the library, so Shift_JIS, GB18030, Big5 and
+the rest work on every target.
 
 ```kotlin
 import io.github.yuroyami.kiteqr.Qr
@@ -160,9 +160,9 @@ import io.github.yuroyami.kiteqr.compose.QrCode
 QrCode(matrix, modifier = Modifier.size(240.dp), dark = Color.Black, light = Color.White, quietZone = 4)
 ```
 
-Those five parameters are the whole composable. It fills the modifier's bounds,
-stays square and centered, and merges adjacent dark modules into horizontal runs
-so there are no anti-aliasing seams.
+Those five parameters are the whole composable. It fills the modifier's bounds
+and stays square and centered. It merges adjacent dark modules into horizontal
+runs, so there are no anti-aliasing seams.
 
 ## Formats
 
@@ -179,7 +179,7 @@ so there are no anti-aliasing seams.
 | `RSS_14`, `RSS_EXPANDED` | yes | no |
 | `UPC_EAN_EXTENSION` | yes | no |
 
-Those four have no encoder.
+The four read-only formats have no encoder.
 
 A barcode names its character set with an ECI code (Extended Channel
 Interpretation). KiteQR covers 27 `CharacterSetECI` entries: the fifteen
@@ -188,9 +188,9 @@ Shift_JIS, GB18030, Big5 and EUC-KR.
 
 ## Targets
 
-The two artifacts do not build for the same set. `kiteqr-compose` covers the
-targets Compose Multiplatform itself ships for, which is a subset, and its
-Android minSdk is higher.
+The two artifacts do not build for the same set. `kiteqr-compose` supports only
+the targets that Compose Multiplatform supports, and its Android minSdk is
+higher.
 
 | Target | `kiteqr` | `kiteqr-compose` |
 | --- | --- | --- |
@@ -216,14 +216,14 @@ That is 22 targets for `kiteqr` and 7 for `kiteqr-compose`. Neither builds
 
 The detection code has only ever been tested on images this library rendered
 itself, never on photos. There are 22 tests over about 43,800 lines of code.
-Every decode test encodes a matrix, renders it, and reads it straight back. That
-input is pixel-perfect, axis-aligned and evenly lit.
+Every decode test encodes a matrix, renders it, and reads it back. That input is
+pixel-perfect, axis-aligned and evenly lit.
 
 So `FinderPatternFinder`, `AlignmentPatternFinder`, `WhiteRectangleDetector`,
 `PerspectiveTransform` and `HybridBinarizer` have never run against a camera
 frame. They have never run against a skewed, blurred or damaged symbol either.
 This is the largest correctness risk in the project. Test KiteQR against your
-own images before you ship.
+own images before you depend on it.
 
 ### Only the JVM has been run
 

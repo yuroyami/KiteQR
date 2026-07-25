@@ -40,16 +40,6 @@ val text: String? = Qr.decode(RGBLuminanceSource(w, h, pixels)).getText()
 
 ## Install
 
-Nothing is published yet. There is no `io.github.yuroyami:kiteqr` on Maven
-Central, and the coordinates below only resolve after you build this repository
-and install it locally:
-
-```
-./gradlew publishToMavenLocal
-```
-
-Then add `mavenLocal()` to your repositories and:
-
 ```kotlin
 kotlin {
     sourceSets {
@@ -257,17 +247,14 @@ any target.
 
 ## Documentation
 
-The guides live in [`docs/`](docs/):
-[getting started](docs/getting-started.md),
-[generating](docs/generating.md),
-[scanning](docs/scanning.md),
-[rendering](docs/rendering.md),
-[Compose](docs/compose.md),
-[platforms](docs/platforms.md),
-[ZXing compatibility](docs/compatibility.md).
-
-Build the generated API reference locally with `./gradlew dokkaGenerate`; it
-lands in `build/dokka/html`.
+[Guides and the full API reference](https://yuroyami.github.io/KiteQR/) —
+[getting started](https://yuroyami.github.io/KiteQR/getting-started/),
+[generating](https://yuroyami.github.io/KiteQR/generating/),
+[scanning](https://yuroyami.github.io/KiteQR/scanning/),
+[rendering](https://yuroyami.github.io/KiteQR/rendering/),
+[Compose](https://yuroyami.github.io/KiteQR/compose/),
+[platforms](https://yuroyami.github.io/KiteQR/platforms/),
+[ZXing compatibility](https://yuroyami.github.io/KiteQR/compatibility/).
 
 ## License
 

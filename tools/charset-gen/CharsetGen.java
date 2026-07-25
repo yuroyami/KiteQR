@@ -35,6 +35,21 @@ public class CharsetGen {
 
     static final char UNDEF = '￿';
 
+    /**
+     * GB18030 4-byte linear index space covering the BMP. U+10000 sits at linear
+     * 189000, above which the mapping to the supplementary planes is a plain
+     * offset and needs no table.
+     */
+    static final int LINEAR_MAX = 189000;
+
+    /** Linear index of a 4-byte GB18030 sequence, or -1 if out of shape. */
+    static int linearOf(byte[] b) {
+        int b1 = b[0] & 0xFF, b2 = b[1] & 0xFF, b3 = b[2] & 0xFF, b4 = b[3] & 0xFF;
+        if (b1 < 0x81 || b1 > 0xFE || b2 < 0x30 || b2 > 0x39
+            || b3 < 0x81 || b3 > 0xFE || b4 < 0x30 || b4 > 0x39) return -1;
+        return ((b1 - 0x81) * 10 + (b2 - 0x30)) * 1260 + (b3 - 0x81) * 10 + (b4 - 0x30);
+    }
+
     // Output package dir.
     static Path OUT;
 
@@ -54,10 +69,15 @@ public class CharsetGen {
         gen1("ISO-8859-7",  "Iso8859_7",  singleObjs, "ISO-8859-7");
         gen1("ISO-8859-8",  "Iso8859_8",  singleObjs, "ISO-8859-8");
         gen1("ISO-8859-9",  "Iso8859_9",  singleObjs, "ISO-8859-9");
-        gen1explicit(ISO_8859_10_HIGH, "Iso8859_10", singleObjs, "ISO-8859-10");
+        // This JDK ships no ISO-8859-10/14 provider, so there is no Charset to
+        // ask for aliases — they are listed by hand. "ISO8859_10"/"ISO8859_14"
+        // are the forms CharacterSetECI resolves by (its enum constant names).
+        gen1explicit(ISO_8859_10_HIGH, "Iso8859_10", singleObjs, "ISO-8859-10",
+            "ISO8859_10", "ISO8859-10", "8859_10", "iso-ir-157", "latin6", "l6", "ISO_8859-10", "csISOLatin6");
         gen1("ISO-8859-11", "Iso8859_11", singleObjs, "ISO-8859-11", "x-iso-8859-11", "TIS-620");
         gen1("ISO-8859-13", "Iso8859_13", singleObjs, "ISO-8859-13");
-        gen1explicit(ISO_8859_14_HIGH, "Iso8859_14", singleObjs, "ISO-8859-14");
+        gen1explicit(ISO_8859_14_HIGH, "Iso8859_14", singleObjs, "ISO-8859-14",
+            "ISO8859_14", "ISO8859-14", "8859_14", "iso-ir-199", "latin8", "l8", "ISO_8859-14", "iso-celtic");
         gen1("ISO-8859-15", "Iso8859_15", singleObjs, "ISO-8859-15");
         gen1("ISO-8859-16", "Iso8859_16", singleObjs, "ISO-8859-16");
         gen1("windows-1250", "Windows1250", singleObjs, "windows-1250", "Cp1250");
@@ -113,6 +133,10 @@ public class CharsetGen {
         sb.append("internal val ").append(decapitalize(objName)).append("Decode: String =\n    \"");
         appendEscaped(sb, decode);
         sb.append("\"\n");
+        // These explicit tables are bijective over their defined slots, so the
+        // inverted encode map already matches; no overrides needed.
+        sb.append("\ninternal val ").append(decapitalize(objName))
+          .append("EncodeOverrides: IntArray = intArrayOf()\n");
         Files.writeString(OUT.resolve(objName + "Table.kt"), sb.toString());
 
         registry.add(
@@ -120,26 +144,25 @@ public class CharsetGen {
             "        name = \"" + canonical + "\",\n" +
             "        aliases = listOf(" + aliasList(aliases) + "),\n" +
             "        decode = " + decapitalize(objName) + "Decode,\n" +
+            "        encodeOverrides = " + decapitalize(objName) + "EncodeOverrides,\n" +
             "    ),"
         );
-        System.out.println("single (explicit): " + canonical);
+        System.out.println("single (explicit): " + canonical + ", aliases=" + aliases.length);
     }
 
     static void gen1(String javaName, String objName, List<String> registry, String canonical, String... aliases)
             throws IOException {
         Charset cs = Charset.forName(javaName);
-        // Build decode[256] by inverting length-1 encodings, lower cp wins.
+        aliases = withJvmAliases(cs, canonical, aliases);
+
+        // Build decode[256] by ASKING THE DECODER for each byte value. See
+        // decodeToChar: inverting the encoder here would drop decode-only
+        // duplicate mappings.
         char[] decode = new char[256];
         java.util.Arrays.fill(decode, UNDEF);
-        CharsetEncoder enc = newReportingEncoder(cs);
-        // iterate cp ascending so lower cp wins automatically (first to claim a byte)
-        boolean[] claimed = new boolean[256];
-        for (int cp = 0; cp <= 0xFFFF; cp++) {
-            if (isSurrogate(cp)) continue;
-            byte[] b = encodeCp(enc, cp);
-            if (b == null || b.length != 1) continue;
-            int bv = b[0] & 0xFF;
-            if (!claimed[bv]) { claimed[bv] = true; decode[bv] = (char) cp; }
+        java.nio.charset.CharsetDecoder dec = newReportingDecoder(cs);
+        for (int b = 0; b < 256; b++) {
+            decode[b] = decodeToChar(dec, new byte[]{(byte) b});
         }
 
         StringBuilder sb = new StringBuilder();
@@ -147,6 +170,34 @@ public class CharsetGen {
         sb.append("internal val ").append(decapitalize(objName)).append("Decode: String =\n    \"");
         appendEscaped(sb, decode);
         sb.append("\"\n");
+        // Encode parity: SingleByteCharset inverts `decode` with lower-byte-wins.
+        // A decode-authoritative table may contain duplicates, so replicate that
+        // inversion and record an override wherever it disagrees with the JVM.
+        int[] em1 = new int[0x10000];
+        java.util.Arrays.fill(em1, -1);
+        for (int b = 0; b < 256; b++)
+            if (decode[b] != UNDEF && em1[decode[b]] == -1) em1[decode[b]] = b;
+        List<int[]> ov1 = new ArrayList<>();
+        CharsetEncoder enc1 = newReportingEncoder(cs);
+        for (int cp = 0; cp <= 0xFFFF; cp++) {
+            if (isSurrogate(cp)) continue;
+            byte[] b = encodeCp(enc1, cp);
+            if (b == null || b.length != 1) continue;
+            int packed = b[0] & 0xFF;
+            if (em1[cp] != packed) ov1.add(new int[]{cp, packed});
+        }
+        sb.append("\ninternal val ").append(decapitalize(objName)).append("EncodeOverrides: IntArray = intArrayOf(");
+        if (ov1.isEmpty()) {
+            sb.append(")\n");
+        } else {
+            sb.append("\n");
+            for (int[] o : ov1) {
+                sb.append("    0x").append(Integer.toHexString(o[0]).toUpperCase())
+                  .append(", 0x").append(Integer.toHexString(o[1]).toUpperCase()).append(",\n");
+            }
+            sb.append(")\n");
+        }
+
         Files.writeString(OUT.resolve(objName + "Table.kt"), sb.toString());
 
         registry.add(
@@ -154,51 +205,73 @@ public class CharsetGen {
             "        name = \"" + canonical + "\",\n" +
             "        aliases = listOf(" + aliasList(aliases) + "),\n" +
             "        decode = " + decapitalize(objName) + "Decode,\n" +
+            "        encodeOverrides = " + decapitalize(objName) + "EncodeOverrides,\n" +
             "    ),"
         );
-        System.out.println("single: " + canonical + " (" + javaName + ")");
+        System.out.println("single: " + canonical + " (" + javaName + "), aliases=" + aliases.length
+            + ", overrides=" + ov1.size());
     }
 
     static void gen2(String javaName, String objName, List<String> registry, String canonical, String... aliases)
             throws IOException {
         Charset cs = Charset.forName(javaName);
+        aliases = withJvmAliases(cs, canonical, aliases);
         CharsetEncoder enc = newReportingEncoder(cs);
+        java.nio.charset.CharsetDecoder dec = newReportingDecoder(cs);
 
-        // singleByte[256]: standalone byte -> char (lower cp wins)
+        // ---- Decode tables come from the DECODER, not from inverting encode ----
+        // singleByte[256]: byte that decodes on its own -> char
         char[] singleByte = new char[256];
         java.util.Arrays.fill(singleByte, UNDEF);
-        boolean[] singleClaimed = new boolean[256];
+        for (int b = 0; b < 256; b++) {
+            singleByte[b] = decodeToChar(dec, new byte[]{(byte) b});
+        }
 
-        // rows: lead -> char[256] (trail -> char), lower cp wins
+        // rows: lead -> char[256] (trail -> char). A byte is a lead iff some
+        // (lead, trail) pair decodes to a char.
         TreeMap<Integer, char[]> rows = new TreeMap<>();
-        // track which (lead,trail) already claimed to keep lower cp
-        Map<Integer, boolean[]> claimedPair = new LinkedHashMap<>();
-
-        for (int cp = 0; cp <= 0xFFFF; cp++) {
-            if (isSurrogate(cp)) continue;
-            byte[] b = encodeCp(enc, cp);
-            if (b == null) continue;
-            if (b.length == 1) {
-                int bv = b[0] & 0xFF;
-                if (!singleClaimed[bv]) { singleClaimed[bv] = true; singleByte[bv] = (char) cp; }
-            } else if (b.length == 2) {
-                int lead = b[0] & 0xFF;
-                int trail = b[1] & 0xFF;
-                char[] row = rows.get(lead);
-                if (row == null) {
-                    row = new char[256];
-                    java.util.Arrays.fill(row, UNDEF);
-                    rows.put(lead, row);
-                    claimedPair.put(lead, new boolean[256]);
-                }
-                boolean[] cl = claimedPair.get(lead);
-                if (!cl[trail]) { cl[trail] = true; row[trail] = (char) cp; }
+        for (int lead = 0; lead < 256; lead++) {
+            if (singleByte[lead] != UNDEF) continue;   // decodes standalone, not a lead
+            char[] row = new char[256];
+            java.util.Arrays.fill(row, UNDEF);
+            boolean any = false;
+            for (int trail = 0; trail < 256; trail++) {
+                char c = decodeToChar(dec, new byte[]{(byte) lead, (byte) trail});
+                if (c != UNDEF) { row[trail] = c; any = true; }
             }
-            // b.length >= 3 (e.g. GB18030 4-byte) intentionally skipped — see DoubleByteCharset doc.
+            if (any) rows.put(lead, row);
         }
 
         // Lead bytes sorted ascending.
         List<Integer> leads = new ArrayList<>(rows.keySet());
+
+        // ---- GB18030-style 4-byte sequences ----
+        // Structure: b1 0x81..0xFE, b2 0x30..0x39, b3 0x81..0xFE, b4 0x30..0x39.
+        // linear = ((b1-0x81)*10 + (b2-0x30))*1260 + (b3-0x81)*10 + (b4-0x30)
+        // Emitted as run-length ranges [linearStart, cpStart, count, ...] so the
+        // whole BMP 4-byte space costs a few hundred ints instead of a table.
+        List<int[]> four = new ArrayList<>();
+        {
+            int[] cpOfLinear = new int[LINEAR_MAX];
+            java.util.Arrays.fill(cpOfLinear, -1);
+            boolean anyFour = false;
+            for (int cp = 0; cp <= 0xFFFF; cp++) {
+                if (isSurrogate(cp)) continue;
+                byte[] b = encodeCp(enc, cp);
+                if (b == null || b.length != 4) continue;
+                int lin = linearOf(b);
+                if (lin >= 0 && lin < LINEAR_MAX) { cpOfLinear[lin] = cp; anyFour = true; }
+            }
+            if (anyFour) {
+                int i = 0;
+                while (i < LINEAR_MAX) {
+                    if (cpOfLinear[i] < 0) { i++; continue; }
+                    int startLin = i, startCp = cpOfLinear[i], n = 0;
+                    while (i < LINEAR_MAX && cpOfLinear[i] == startCp + n) { i++; n++; }
+                    four.add(new int[]{startLin, startCp, n});
+                }
+            }
+        }
 
         // ---- Compute encode-only overrides for JVM parity ----
         // Replicate the codec's inversion (single first, then rows ascending,
@@ -270,6 +343,20 @@ public class CharsetGen {
             sb.append(")\n");
         }
 
+        // 4-byte BMP ranges, flattened as [linearStart, cpStart, count, ...].
+        sb.append("\ninternal val ").append(base).append("FourByteRanges: IntArray = intArrayOf(");
+        if (four.isEmpty()) {
+            sb.append(")\n");
+        } else {
+            sb.append("\n");
+            for (int[] r : four) {
+                sb.append("    ").append(r[0]).append(", 0x")
+                  .append(Integer.toHexString(r[1]).toUpperCase()).append(", ")
+                  .append(r[2]).append(",\n");
+            }
+            sb.append(")\n");
+        }
+
         Files.writeString(OUT.resolve(objName + "Table.kt"), sb.toString());
 
         registry.add(
@@ -280,10 +367,11 @@ public class CharsetGen {
             "        leadBytes = " + base + "LeadBytes,\n" +
             "        rows = " + base + "Rows,\n" +
             "        encodeOverrides = " + base + "EncodeOverrides,\n" +
+            "        fourByteRanges = " + base + "FourByteRanges,\n" +
             "    ),"
         );
         System.out.println("double: " + canonical + " (" + javaName + "), leads=" + leads.size()
-            + ", overrides=" + overrides.size());
+            + ", overrides=" + overrides.size() + ", 4byteRanges=" + four.size());
     }
 
     static void writeRegistry(String file, String valName, List<String> entries) throws IOException {
@@ -306,6 +394,48 @@ public class CharsetGen {
         enc.onMalformedInput(CodingErrorAction.REPORT);
         enc.onUnmappableCharacter(CodingErrorAction.REPORT);
         return enc;
+    }
+
+    static java.nio.charset.CharsetDecoder newReportingDecoder(Charset cs) {
+        java.nio.charset.CharsetDecoder dec = cs.newDecoder();
+        dec.onMalformedInput(CodingErrorAction.REPORT);
+        dec.onUnmappableCharacter(CodingErrorAction.REPORT);
+        return dec;
+    }
+
+    /**
+     * Decodes a byte sequence to a single BMP char, or returns UNDEF.
+     *
+     * This is the AUTHORITATIVE source for every decode table. Building decode
+     * by inverting the encode direction (the previous approach) structurally
+     * loses decode-only duplicate mappings — e.g. Big5 0xA2CC -> U+5341, which
+     * the JVM decodes but encodes back as 0xA451. Asking the decoder directly
+     * cannot miss those. Encode parity is restored separately via the
+     * EncodeOverrides table.
+     */
+    static char decodeToChar(java.nio.charset.CharsetDecoder dec, byte[] b) {
+        dec.reset();
+        try {
+            CharBuffer cb = dec.decode(ByteBuffer.wrap(b));
+            if (cb.length() != 1) return UNDEF;
+            return cb.charAt(0);
+        } catch (java.nio.charset.CharacterCodingException e) {
+            return UNDEF;
+        }
+    }
+
+    /** Merges hand-supplied aliases with every alias the JVM itself reports. */
+    static String[] withJvmAliases(Charset cs, String canonical, String[] aliases) {
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        java.util.Collections.addAll(set, aliases);
+        // The JVM's own alias set is what ZXing's Charset.isSupported(name())
+        // resolves against. CharacterSetECI looks charsets up by ENUM NAME
+        // (e.g. "ISO8859_2"), which only appears in this list — omitting it is
+        // what silently disabled ECI 4..18.
+        set.add(cs.name());
+        set.addAll(cs.aliases());
+        set.remove(canonical);
+        return set.toArray(new String[0]);
     }
 
     /** Encodes a single BMP code point; returns null if unmappable/malformed. */

@@ -16,11 +16,15 @@ License at
 
     http://www.apache.org/licenses/LICENSE-2.0
 
-The Kotlin source under :kiteqr is a line-by-line translation of the ZXing
-`core` Java sources into pure common Kotlin. Algorithm, structure and class
-layout are derived from ZXing. The original ZXing authors are credited in the
-AUTHORS file of the upstream project. Each ported file retains the upstream
-Apache-2.0 header and a pointer to its origin.
+The Kotlin source under :kiteqr is a class-for-class translation of the ZXing
+`core` Java sources into pure common Kotlin — all 239 classes. Algorithm,
+structure and class layout are derived from ZXing. The original ZXing authors
+are credited in the AUTHORS file of the upstream project. Each ported file
+retains the upstream Apache-2.0 header and a pointer to its origin.
+
+The character-set layer under io.github.yuroyami.kiteqr.common.charset is not a
+translation of upstream code; it is a from-scratch replacement for
+java.nio.charset, which common Kotlin does not provide. See below.
 
 --------------------------------------------------------------------------------
 CHARACTER-SET TABLES

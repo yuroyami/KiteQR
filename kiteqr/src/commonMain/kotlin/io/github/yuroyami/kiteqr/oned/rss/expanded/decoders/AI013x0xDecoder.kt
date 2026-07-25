@@ -28,6 +28,7 @@
 
 package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
+import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
@@ -36,7 +37,10 @@ import io.github.yuroyami.kiteqr.common.BitArray
  */
 internal abstract class AI013x0xDecoder internal constructor(information: BitArray) : AI01weightDecoder(information) {
 
-  @Throws(NotFoundException::class)
+  // Must list the same exceptions as AbstractExpandedDecoder.parseInformation:
+  // Kotlin/Native rejects an override that narrows the @Throws set, so declaring
+  // only NotFoundException here breaks every Apple target.
+  @Throws(NotFoundException::class, FormatException::class)
   override fun parseInformation(): String {
     if (this.getInformation().getSize() != HEADER_SIZE + GTIN_SIZE + WEIGHT_SIZE) {
       throw NotFoundException.getNotFoundInstance()

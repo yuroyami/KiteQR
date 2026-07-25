@@ -4,9 +4,15 @@
 core engine stays UI-free; everything Compose-specific lives in this opt-in
 artifact.
 
+Like the core, it is not published. Run `./gradlew publishToMavenLocal`, add
+`mavenLocal()` to your repositories, then:
+
 ```kotlin
 implementation("io.github.yuroyami:kiteqr-compose:0.1.0")
 ```
+
+It builds for fewer targets than the core, and its Android `minSdk` is 24 rather
+than 21. See [Supported platforms](platforms.md) before you add it.
 
 ## The `QrCode` composable
 

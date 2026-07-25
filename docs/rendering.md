@@ -1,9 +1,14 @@
 # Rendering
 
-`Qr.encode(...)` returns a tight [`BitMatrix`] — one cell per module, no margin,
+`Qr.encode(...)` returns a tight `BitMatrix` — one cell per module, no margin,
 no scaling. Turn it into something you can show or save with the extensions in
-`io.github.yuroyami.kiteqr.render`. All of this is **pure common code**: no
-platform, no UI framework, no rasteriser.
+`io.github.yuroyami.kiteqr.render`, which is a different package from `Qr` and
+needs its own imports. All of it is common code — no platform, no UI framework,
+no rasteriser.
+
+`MultiFormatWriter` and `QRCodeWriter`, unlike `Qr.encode`, return a matrix that
+is already scaled and already has a margin. Pass `quietZone = 0` when rendering
+one of those, or you get two margins.
 
 ## SVG (vector)
 

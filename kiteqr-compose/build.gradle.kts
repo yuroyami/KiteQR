@@ -22,14 +22,18 @@ kotlin {
 
     android {
         namespace = "io.github.yuroyami.kiteqr.compose"
-        compileSdk = 36
+        // 37, not 36: Compose Multiplatform 1.12.x pulls androidx.compose
+        // 1.12.0-beta02, whose AAR metadata requires consumers to compile against
+        // API 37. minSdk is unaffected — this is only the compile-time API level.
+        compileSdk = 37
         minSdk = 24
     }
 
     jvm()
 
     // Every target Compose Multiplatform itself ships for.
-    // (No iosX64 / macosX64: CMP 1.11 publishes no Intel-Apple variants.)
+    // (No iosX64 / macosX64 — CMP 1.12.0-beta02 publishes no Intel-Apple
+    // variants.)
     listOf(
         iosSimulatorArm64(),
         iosArm64(),
@@ -59,10 +63,17 @@ kotlin {
             }
         }
         commonMain.dependencies {
-            implementation(projects.kiteqr)
-            implementation(libs.compose.runtime)
+            // `api`, not `implementation`: these types appear in this module's
+            // PUBLIC signatures, so consumers need them on their compile
+            // classpath. `implementation` maps to runtime scope in the POM,
+            // which left anyone depending on kiteqr-compose alone unable to
+            // resolve BitMatrix, Modifier, Color, ImageBitmap or DrawScope.
+            api(projects.kiteqr)          // BitMatrix — QrCode(), drawQrCode(), toImageBitmap()
+            api(libs.compose.runtime)     // @Composable on QrCode()
+            api(libs.compose.ui)          // Modifier, Color, ImageBitmap, DrawScope
+            // Only used inside function bodies (foundation's Canvas), so it
+            // stays off the consumer's compile classpath.
             implementation(libs.compose.foundation)
-            implementation(libs.compose.ui)
         }
 
         commonTest.dependencies {
@@ -70,3 +81,4 @@ kotlin {
         }
     }
 }
+

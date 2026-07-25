@@ -21,9 +21,13 @@ import io.github.yuroyami.kiteqr.WriterException
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
 
 /**
- * Test adapter for PDF417HighLevelEncoder to be called solely from unit tests.
+ * Reaches [PDF417HighLevelEncoder.encodeHighLevel] from tests, which cannot call
+ * it directly because it is internal to the encoder.
+ *
+ * Internal on purpose: upstream ZXing ships this as public, but there it is a
+ * test fixture inside the project rather than part of a published API surface.
  */
-object PDF417HighLevelEncoderTestAdapter {
+internal object PDF417HighLevelEncoderTestAdapter {
 
   @Throws(WriterException::class)
   fun encodeHighLevel(msg: String,

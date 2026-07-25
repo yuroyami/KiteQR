@@ -9,11 +9,12 @@ import io.github.yuroyami.kiteqr.common.charset.DoubleByteCharset
 internal val allDoubleByteCharsets = listOf(
     DoubleByteCharset(
         name = "Shift_JIS",
-        aliases = listOf("SJIS", "shift-jis", "x-sjis", "ms_kanji"),
+        aliases = listOf("SJIS", "shift-jis", "x-sjis", "ms_kanji", "sjis", "csShiftJIS", "shift_jis"),
         singleByte = shiftJisSingleByte,
         leadBytes = shiftJisLeadBytes,
         rows = shiftJisRows,
         encodeOverrides = shiftJisEncodeOverrides,
+        fourByteRanges = shiftJisFourByteRanges,
     ),
     DoubleByteCharset(
         name = "Big5",
@@ -22,21 +23,24 @@ internal val allDoubleByteCharsets = listOf(
         leadBytes = big5LeadBytes,
         rows = big5Rows,
         encodeOverrides = big5EncodeOverrides,
+        fourByteRanges = big5FourByteRanges,
     ),
     DoubleByteCharset(
         name = "EUC-KR",
-        aliases = listOf("EUC_KR", "ksc5601", "ks_c_5601-1987", "euckr"),
+        aliases = listOf("EUC_KR", "ksc5601", "ks_c_5601-1987", "euckr", "csEUCKR", "ksc5601-1987", "ksc_5601", "ksc5601_1987", "5601", "euc_kr"),
         singleByte = eucKrSingleByte,
         leadBytes = eucKrLeadBytes,
         rows = eucKrRows,
         encodeOverrides = eucKrEncodeOverrides,
+        fourByteRanges = eucKrFourByteRanges,
     ),
     DoubleByteCharset(
         name = "GB18030",
-        aliases = listOf("GB2312", "GBK", "EUC_CN", "EUC-CN", "gb2312", "gbk"),
+        aliases = listOf("GB2312", "GBK", "EUC_CN", "EUC-CN", "gb2312", "gbk", "gb18030-2022"),
         singleByte = gb18030SingleByte,
         leadBytes = gb18030LeadBytes,
         rows = gb18030Rows,
         encodeOverrides = gb18030EncodeOverrides,
+        fourByteRanges = gb18030FourByteRanges,
     ),
 )

@@ -1,24 +1,34 @@
 # KiteQR
 
-**One pure-Kotlin barcode engine for Kotlin Multiplatform.** Scan, decode, generate and render QR — and the rest of the ZXing symbologies — from `commonMain`, with the exact same code on every target.
+A Kotlin Multiplatform port of ZXing's `core`: scan, decode, generate and render
+barcodes from `commonMain`, with no platform code underneath.
 
-KiteQR is a from-scratch Kotlin port of [ZXing](https://github.com/zxing/zxing)'s `core`. No platform barcode API underneath, no `expect`/`actual`, no JNI — just `kotlin-stdlib`.
+KiteQR translates all 239 classes of [ZXing](https://github.com/zxing/zxing)'s
+`core` into common Kotlin. No platform barcode API underneath, no
+`expect`/`actual`, no JNI — just `kotlin-stdlib`.
 
 ```kotlin
+import io.github.yuroyami.kiteqr.Qr
+import io.github.yuroyami.kiteqr.RGBLuminanceSource
+import io.github.yuroyami.kiteqr.render.toPng
+import io.github.yuroyami.kiteqr.render.toSvg
+
 val matrix = Qr.encode("https://github.com/yuroyami/KiteQR")
 val svg    = matrix.toSvg()
 val png    = matrix.toPng(scale = 8)
 
-val result = Qr.decode(RGBLuminanceSource(w, h, pixels))
-println(result.text)
+val text: String? = Qr.decode(RGBLuminanceSource(w, h, pixels)).getText()
 ```
 
 ## Modules
 
+Neither artifact is published yet. Build them with
+`./gradlew publishToMavenLocal` — see [Getting started](getting-started.md).
+
 | Artifact | What it gives you |
 |---|---|
-| `io.github.yuroyami:kiteqr` | The engine: scan, decode, encode, and SVG + PNG rendering. Pure common, `kotlin-stdlib` only. |
-| `io.github.yuroyami:kiteqr-compose` | Compose Multiplatform binding: `DrawScope` drawing, `ImageBitmap`, the `QrCode` composable. |
+| `io.github.yuroyami:kiteqr` | The engine — scan, decode, encode, and SVG + PNG rendering. Pure common, `kotlin-stdlib` only. 22 targets. |
+| `io.github.yuroyami:kiteqr-compose` | Compose Multiplatform binding — `DrawScope` drawing, `ImageBitmap`, the `QrCode` composable. 7 targets, Android minSdk 24. |
 
 ## Guides
 
@@ -28,6 +38,7 @@ println(result.text)
 - [Rendering](rendering.md)
 - [Compose binding](compose.md)
 - [Supported platforms](platforms.md)
+- [Compatibility with ZXing](compatibility.md)
 
 ## Licence
 

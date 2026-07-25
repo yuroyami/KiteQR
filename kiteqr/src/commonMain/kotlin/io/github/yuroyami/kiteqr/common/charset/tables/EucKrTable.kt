@@ -291,3 +291,5 @@ internal val eucKrRows: Map<Int, String> = mapOf(
 )
 
 internal val eucKrEncodeOverrides: IntArray = intArrayOf()
+
+internal val eucKrFourByteRanges: IntArray = intArrayOf()

@@ -1,25 +1,43 @@
 # Supported platforms
 
-The `:kiteqr` engine is **100% common Kotlin** (`kotlin-stdlib` only, no
-`expect`/`actual`, no `java.*`, no native binaries), so it compiles for every
-target Kotlin ships:
+The `:kiteqr` engine is pure common Kotlin — `kotlin-stdlib` only, no
+`expect`/`actual`, no `java.*`, no native binaries — so the same code compiles
+and runs on every target below.
 
-| Tier | Targets |
-|---|---|
-| JVM | `jvm`, Android (`minSdk 21`) |
-| Apple | `iosArm64`, `iosSimulatorArm64`, `iosX64`, `macosArm64`, `tvos*`, `watchos*` |
-| Native | `linuxX64`, `linuxArm64`, `mingwX64`, `androidNative*` |
-| Web | `js(IR)` (browser + node), `wasmJs`, `wasmWasi` |
+`:kiteqr-compose` builds for fewer of them, because it can only go where Compose
+Multiplatform goes, and its Android `minSdk` is 24 rather than 21. Mismatched
+target sets are the most common cause of a failed first build, so check both
+columns.
 
-The same scanning, encoding and SVG/PNG rendering code runs unchanged on all of
-them — when a symbol decodes wrong, it is one bug in one place.
+| Target | `:kiteqr` | `:kiteqr-compose` |
+|---|---|---|
+| `androidTarget` | minSdk 21 | minSdk 24 |
+| `jvm` | yes | yes |
+| `iosArm64`, `iosSimulatorArm64` | yes | yes |
+| `iosX64` | yes | no |
+| `macosArm64` | yes | yes |
+| `tvosArm64`, `tvosSimulatorArm64` | yes | no |
+| `watchosArm32`, `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
+| `linuxX64`, `linuxArm64`, `mingwX64` | yes | no |
+| `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | yes | no |
+| `js(IR)` | browser + Node | browser |
+| `wasmJs` | browser + Node | browser |
+| `wasmWasi` | Node | no |
+
+That is 22 targets for `:kiteqr` and 7 for `:kiteqr-compose`. The Apple targets
+are Arm-only apart from `iosX64` — neither module builds `macosX64`, `tvosX64`
+or `watchosX64`.
 
 ## What needs a platform
 
 Only drawing onto a screen. That lives in the opt-in
-[`:kiteqr-compose`](compose.md) binding (Compose Multiplatform: Android, iOS,
-desktop JVM, macOS, JS, Wasm). The core never depends on it.
+[`:kiteqr-compose`](compose.md) binding. The core never depends on it.
 
-> Cross-target compilation is verified on JVM and via
-> `compileCommonMainKotlinMetadata`; full per-target binaries are wired in the
-> Gradle build but may need the relevant Kotlin/Native toolchains on first build.
+## What has actually been run
+
+Targets being declared is not the same as targets being tested. The test suite
+has only been executed on the JVM; the Kotlin/Native, JS, Wasm and Android
+target tests have never been run in this tree, and no CI workflow runs them
+either. Cross-target compilation is checked via
+`compileCommonMainKotlinMetadata`, and per-target binaries may need the relevant
+Kotlin/Native toolchains on first build.

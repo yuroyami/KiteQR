@@ -99,12 +99,86 @@ object KiteCharsets {
         m
     }
 
+    /** Alias key with separators folded away: "ISO8859_2" and "ISO-8859-2" agree. */
+    private fun normalizeKey(name: String): String = buildString(name.length) {
+        for (c in name) if (c != '-' && c != '_' && c != ' ') append(c.lowercaseChar())
+    }
+
+    // Separator-insensitive index, consulted only when the exact alias misses.
+    private val byNormalizedName: Map<String, KiteCharset> by lazy {
+        val m = HashMap<String, KiteCharset>(byName.size * 2)
+        // Iterate the exact index so every registered alias contributes a
+        // normalized form too. First writer wins, so an exact canonical name
+        // is never displaced by some other charset's alias.
+        for ((k, v) in byName) {
+            val nk = normalizeKey(k)
+            if (!m.containsKey(nk)) m[nk] = v
+        }
+        m
+    }
+
     /**
      * Looks up a charset by canonical name or any ECI/Java alias ZXing uses.
-     * Case-insensitive. Returns null if unsupported (matching
-     * `CharacterSetECI.isCharsetSupported` returning false).
+     * Case-insensitive, and tolerant of `-` vs `_` spelling.
+     *
+     * The separator-insensitive fallback matters: `CharacterSetECI` resolves
+     * charsets by its own enum constant name (`ISO8859_2`, `EUC_KR`), which is
+     * spelled differently from the canonical name (`ISO-8859-2`, `EUC-KR`).
+     * On the JVM `Charset.isSupported` accepts both because the JDK registers
+     * the underscore forms as aliases; this keeps us equally forgiving even if
+     * a generated alias list is ever incomplete.
+     *
+     * Returns null if unsupported (matching `CharacterSetECI.isCharsetSupported`
+     * returning false).
      */
-    fun forName(name: String): KiteCharset? = byName[name.lowercase()]
+    fun forName(name: String): KiteCharset? =
+        byName[name.lowercase()] ?: byNormalizedName[normalizeKey(name)]
+}
+
+// ---------------------------------------------------------------------------
+// Shared codec constants and code-point helpers.
+// ---------------------------------------------------------------------------
+
+/** Marks an undefined slot in a generated decode table. */
+internal const val UNDEFINED_CHAR: Int = 0xFFFF
+
+/** What an undecodable byte sequence becomes, like `new String(bytes, cs)`. */
+internal const val REPLACEMENT_CHAR: Char = '�'
+
+/** What an unmappable character encodes to, like `String.getBytes(cs)`. */
+internal const val SUBSTITUTE_BYTE: Int = 0x3F // '?'
+
+/**
+ * Number of Unicode code points in this string, counting a surrogate pair once.
+ *
+ * Encoders size their output from this rather than from `length`, so an
+ * unmappable non-BMP character yields a single `?` — as the JVM does — instead
+ * of one per UTF-16 unit.
+ */
+internal fun String.codePointCount(): Int {
+    var n = 0
+    var i = 0
+    while (i < length) {
+        val c = this[i]
+        i += if (c.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()) 2 else 1
+        n++
+    }
+    return n
+}
+
+/** Walks this string one Unicode code point at a time. */
+internal inline fun String.forEachCodePoint(action: (Int) -> Unit) {
+    var i = 0
+    while (i < length) {
+        val c = this[i]
+        if (c.isHighSurrogate() && i + 1 < length && this[i + 1].isLowSurrogate()) {
+            action(0x10000 + ((c.code - 0xD800) shl 10) + (this[i + 1].code - 0xDC00))
+            i += 2
+        } else {
+            action(c.code)
+            i++
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

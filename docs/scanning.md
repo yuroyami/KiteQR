@@ -5,7 +5,8 @@ Decoding works from any `LuminanceSource`. KiteQR ships several:
 - `RGBLuminanceSource(width, height, argbPixels)` — a still image / `IntArray` of ARGB.
 - `PlanarYUVLuminanceSource(...)` — camera preview frames (YUV), with cropping.
 - `GrayscaleLuminanceSource(...)` — when you already have luminance bytes.
-- Implement `LuminanceSource` yourself for anything else.
+- `InvertedLuminanceSource(...)` — wraps another source and flips its luminance.
+- `LuminanceSource` is an abstract class; subclass it for anything else.
 
 ## A single QR
 
@@ -41,3 +42,7 @@ For several codes in one image, use `GenericMultipleBarcodeReader` or, for QR,
 `ResultParser.parseResult(result)` turns a decoded string into a typed
 `ParsedResult` — URL, Wi-Fi, vCard, geo, calendar event, email, SMS, product
 code, and more.
+
+> Calendar events written in **local** time (no trailing `Z`) are interpreted as
+> UTC, because common Kotlin has no host timezone. See
+> [Compatibility with ZXing](compatibility.md).

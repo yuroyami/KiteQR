@@ -16,3 +16,6 @@ zxing-master/
 # Generated charset tables are committed (see tools/charset-gen), but the
 # generator's own build output is not.
 tools/charset-gen/build/
+
+#Ignore the ZXing codebase which is the ref for this kotlin port
+zxing-ref/

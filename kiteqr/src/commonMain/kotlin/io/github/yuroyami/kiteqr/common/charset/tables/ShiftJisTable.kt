@@ -140,3 +140,5 @@ internal val shiftJisEncodeOverrides: IntArray = intArrayOf(
     0xA5, 0x5C,
     0x203E, 0x7E,
 )
+
+internal val shiftJisFourByteRanges: IntArray = intArrayOf()

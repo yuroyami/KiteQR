@@ -1,6 +1,6 @@
 # Generating codes
 
-## QR — the easy way
+## QR codes
 
 ```kotlin
 import io.github.yuroyami.kiteqr.Qr
@@ -14,12 +14,50 @@ val matrix = Qr.encode(
 )
 ```
 
-`Qr.encode` returns a tight module [`BitMatrix`]; render it with
-[`toSvg()` / `toPng()`](rendering.md) or the [Compose binding](compose.md).
+`Qr.encode` returns a tight module `BitMatrix` — one cell per module, no quiet
+zone, no scaling. Render it with [`toSvg()` / `toPng()`](rendering.md) or the
+[Compose binding](compose.md).
 
-The numeric, alphanumeric, byte and **Kanji (Shift_JIS)** modes and the full ECI
-charset family are all supported — the minimal-encoding optimiser from ZXing
-picks the smallest encoding for your input.
+Numeric, alphanumeric, byte and Kanji (Shift_JIS) modes all work, as does the
+full ECI charset family. Mode selection uses ZXing's ordinary chooser.
+
+## Beyond the four parameters
+
+Those four arguments are everything `Qr.encode` exposes. For anything else, drop
+to `QRCodeWriter` (which scales and adds a margin) or `Encoder` (which returns a
+`QRCode`) and pass an `EncodeHintType` map yourself:
+
+| Hint | Effect |
+|---|---|
+| `QR_MASK_PATTERN` | Pins the mask (0..7) instead of letting the encoder score them. |
+| `QR_COMPACT` | Switches to byte mode and runs ZXing's `MinimalEncoder`. |
+| `GS1_FORMAT` | Encodes a GS1 payload. |
+| `ERROR_CORRECTION` | EC level. `QRCodeWriter` defaults to `L`, where `Qr.encode` defaults to `M`. |
+| `MARGIN` | Quiet zone, in modules, for the writers that scale. |
+
+`MinimalEncoder` — ZXing's optimiser that searches for the smallest encoding —
+runs only when `QR_COMPACT` is set. `Qr.encode` never sets it, so the facade
+does not use it.
+
+```kotlin
+import io.github.yuroyami.kiteqr.BarcodeFormat
+import io.github.yuroyami.kiteqr.EncodeHintType
+import io.github.yuroyami.kiteqr.qrcode.QRCodeWriter
+
+val matrix = QRCodeWriter().encode(
+    "https://example.com", BarcodeFormat.QR_CODE, 480, 480,
+    mapOf(
+        EncodeHintType.QR_MASK_PATTERN to 3,
+        EncodeHintType.QR_COMPACT to true,
+        EncodeHintType.MARGIN to 2,
+    ),
+)
+```
+
+Note the difference in contract. `Qr.encode` gives you a tight matrix;
+`QRCodeWriter` and `MultiFormatWriter` give you one already scaled to the
+requested width and height, with a margin. Do not pass a scaled matrix to
+`toSvg()` / `toPng()` without setting `quietZone = 0`, or you get two margins.
 
 ## Any symbology
 

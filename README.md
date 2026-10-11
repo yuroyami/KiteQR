@@ -4,6 +4,9 @@ Scan, decode, generate and render barcodes from `commonMain` on Kotlin
 Multiplatform. The API is ZXing's, so code you already wrote for Android reads
 the same here.
 
+<sub>AI tools wrote much of the code, tests and documentation in this project, under the
+direction and review of its author.</sub>
+
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.yuroyami/kiteqr)](https://central.sonatype.com/artifact/io.github.yuroyami/kiteqr)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)

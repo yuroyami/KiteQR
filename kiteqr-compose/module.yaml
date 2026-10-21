@@ -1,0 +1,129 @@
+# The optional Compose Multiplatform binding: draw a BitMatrix to a DrawScope, make an ImageBitmap,
+# and the QrCode composable. It keeps Compose out of the kiteqr core.
+product:
+  type: kmp/lib
+  platforms:
+    - jvm
+    - android
+    - iosArm64
+    - iosSimulatorArm64
+    - macosArm64
+    - js
+    - wasmJs
+
+dependencies:
+  - //kiteqr: exported
+  - $compose.runtime: exported
+  - $compose.ui: exported
+  - $compose.foundation
+
+# `./kotlin publish mavenLocal -m kiteqr-compose` puts a build into ~/.m2 for tests in other projects.
+repositories:
+  - url: mavenLocal
+    publish: true
+    resolve: false
+
+settings:
+  kotlin:
+    version: 2.4.21
+    optIns: [ androidx.compose.ui.ExperimentalComposeUiApi, androidx.compose.foundation.ExperimentalFoundationApi ]
+  compose:
+    enabled: true
+    version: 1.13.0-alpha02
+  jvm:
+    jdk:
+      version: 21
+    release: 21
+  android:
+    namespace: io.github.yuroyami.kiteqr.compose
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
+    minSdk: 24
+  publishing:
+    enabled: true
+    group: io.github.yuroyami
+    version: 0.1.0
+    pom:
+      name: KiteQR Compose
+      description: >-
+        Compose Multiplatform bindings for KiteQR - render a BitMatrix to a DrawScope or ImageBitmap, and the QrCode
+        composable.
+      url: https://github.com/yuroyami/KiteQR
+      licenses:
+        - name: The Apache License, Version 2.0
+          url: https://www.apache.org/licenses/LICENSE-2.0.txt
+      developers:
+        - id: yuroyami
+          name: yuroyami
+          url: https://github.com/yuroyami
+      scm:
+        url: https://github.com/yuroyami/KiteQR
+        connection: scm:git:git://github.com/yuroyami/KiteQR.git
+        developerConnection: scm:git:ssh://git@github.com/yuroyami/KiteQR.git
+    signArtifacts: true
+    publishSources: true
+    mavenCentral:
+      enabled: true
+      publishingMode: auto
+
+# -Xexport-kdoc keeps the KDoc in the native klibs. If the module already has a
+# settings@native block, add the flag to that block instead.
+settings@native:
+  kotlin:
+    freeCompilerArgs: [ -Xexport-kdoc ]
+
+# Gradle named the klib "io.github.yuroyami:kiteqr-compose". Keep that name, or libraries built against
+# earlier releases fail to link on Kotlin/Native. Set it per platform: on @native, it also
+# renames the klibs of shared native code, which must keep their own names.
+settings@iosArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr-compose, -Xshort-module-name=kiteqr-compose ]
+
+settings@iosSimulatorArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr-compose, -Xshort-module-name=kiteqr-compose ]
+
+settings@macosArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr-compose, -Xshort-module-name=kiteqr-compose ]
+
+settings@js:
+  kotlin:
+    freeCompilerArgs: [ -Xir-module-name=io.github.yuroyami:kiteqr-compose ]
+
+settings@wasmJs:
+  kotlin:
+    freeCompilerArgs: [ -Xir-module-name=io.github.yuroyami:kiteqr-compose ]
+
+# Tests compile into their own klib, which needs a different name. The test blocks name the
+# same platforms as the blocks above, so the toolchain applies them last.
+test-settings@iosArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=kiteqr-compose_test, -Xshort-module-name=kiteqr-compose_test ]
+
+test-settings@iosSimulatorArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=kiteqr-compose_test, -Xshort-module-name=kiteqr-compose_test ]
+
+test-settings@macosArm64:
+  kotlin:
+    freeCompilerArgs: [ -module-name=kiteqr-compose_test, -Xshort-module-name=kiteqr-compose_test ]
+
+test-settings@js:
+  kotlin:
+    freeCompilerArgs: [ -Xir-module-name=kiteqr-compose_test ]
+
+test-settings@wasmJs:
+  kotlin:
+    freeCompilerArgs: [ -Xir-module-name=kiteqr-compose_test ]
+
+plugins:
+  dokka:
+    enabled: true
+    moduleName: kiteqr-compose
+    includes: [ Module.md ]
+    customStyleSheets: [ ../docs/api-theme/kite.css ]
+    templatesDir: ../dokka-templates
+    footerMessage: Apache-2.0 · KiteQR is part of the Kite family.
+    sourceLinkUrl: https://github.com/yuroyami/KiteQR/blob/main/kiteqr-compose/src

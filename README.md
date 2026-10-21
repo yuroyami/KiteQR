@@ -8,7 +8,7 @@ the same here.
 direction and review of its author.</sub>
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.yuroyami/kiteqr)](https://central.sonatype.com/artifact/io.github.yuroyami/kiteqr)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **[Documentation](https://yuroyami.github.io/KiteQR/)** · a guide per task, plus
@@ -54,6 +54,15 @@ kotlin {
         }
     }
 }
+```
+
+With the Kotlin Toolchain, in `module.yaml`:
+
+```yaml
+dependencies:
+  - io.github.yuroyami:kiteqr:0.1.0
+  # Optional Compose Multiplatform binding.
+  - io.github.yuroyami:kiteqr-compose:0.1.0
 ```
 
 The core's only dependency is `kotlin-stdlib`. The same artifact works in a
@@ -197,7 +206,7 @@ higher.
 
 | Target | `kiteqr` | `kiteqr-compose` |
 | --- | --- | --- |
-| `androidTarget` | minSdk 21 | minSdk 24 |
+| `android` | minSdk 21 | minSdk 24 |
 | `jvm` | yes | yes |
 | `iosArm64`, `iosSimulatorArm64` | yes | yes |
 | `iosX64` | yes | no |
@@ -206,7 +215,7 @@ higher.
 | `watchosArm32`, `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
 | `linuxX64`, `linuxArm64`, `mingwX64` | yes | no |
 | `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | yes | no |
-| `js(IR)` | browser + Node | browser |
+| `js` | browser + Node | browser |
 | `wasmJs` | browser + Node | browser |
 | `wasmWasi` | Node | no |
 
@@ -228,12 +237,12 @@ frame. They have never run against a skewed, blurred or damaged symbol either.
 This is the largest correctness risk in the project. Test KiteQR against your
 own images before you depend on it.
 
-### Only the JVM has been run
+### Tests run on 7 targets, and only locally
 
-KiteQR declares 22 targets and the metadata compiles. No test has been executed
-on Native, JS, Wasm or Android in this tree. The only GitHub Actions workflow
-builds and deploys the documentation. Nothing runs the test suite on a push, on
-any target.
+The common suite passes on the JVM, Android (host tests), macOS, the iOS
+simulator, JS, wasmJs and wasmWasi. The other 15 targets compile, but no test
+has run on them. The only GitHub Actions workflow builds and deploys the
+documentation. Nothing runs the test suite on a push.
 
 ### Smaller things
 
@@ -249,6 +258,33 @@ any target.
   instead of a locale-aware format. See
   [docs/compatibility.md](docs/compatibility.md).
 - 0.1.0 is not a stable API. There is no ABI guard on this repository yet.
+
+## Building
+
+KiteQR builds with the Kotlin Toolchain (`./kotlin`), which downloads its own JDK.
+Android steps need the Android SDK in `ANDROID_HOME`.
+
+```bash
+./kotlin build
+```
+
+```bash
+./kotlin test -p jvm
+```
+
+`./kotlin test` cannot run the JS and wasmWasi tests. This script runs the JS,
+wasmJs and wasmWasi tests in Node:
+
+```bash
+python3 .github/scripts/web-tests/run.py
+```
+
+`./kotlin run -m sample` opens the desktop sample. The toolchain builds klibs
+only, so a script links the `KiteQR` and `KiteQRCompose` Apple frameworks:
+
+```bash
+python3 .github/scripts/apple_frameworks.py --build-type release
+```
 
 ## License
 

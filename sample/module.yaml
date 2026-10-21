@@ -1,0 +1,21 @@
+# A desktop window that shows KiteQR and kiteqr-compose at work. `./kotlin run -m sample` starts it.
+product: jvm/app
+
+dependencies:
+  - //kiteqr
+  - //kiteqr-compose
+  - $compose.foundation
+  - $compose.material3
+  - $compose.desktop.currentOs
+
+settings:
+  kotlin:
+    version: 2.4.21
+    optIns: [ androidx.compose.material3.ExperimentalMaterial3Api, androidx.compose.ui.ExperimentalComposeUiApi ]
+  compose:
+    enabled: true
+    version: 1.13.0-alpha02
+  jvm:
+    jdk:
+      version: 21
+    mainClass: sample.MainKt

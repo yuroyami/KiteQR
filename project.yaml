@@ -1,0 +1,8 @@
+modules:
+  - build-plugins/dokka
+  - kiteqr
+  - kiteqr-compose
+  - sample
+
+plugins:
+  - //build-plugins/dokka

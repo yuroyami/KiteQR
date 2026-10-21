@@ -3,8 +3,8 @@
  *
  * For each requested charset it asks the host java.nio.charset for the exact
  * Unicode<->byte mapping (REPORT mode, so we only record genuinely mappable
- * code points) and emits a compact Kotlin table file under the KiteQR commonMain
- * tables/ package. It also emits two registry files wiring every table into
+ * code points) and emits a compact Kotlin table file in the tables/ package of the
+ * KiteQR core sources (kiteqr/src). It also emits two registry files wiring every table into
  * SingleByteCharset / DoubleByteCharset instances with their ECI alias names.
  *
  * Generation method (guarantees byte-identical results to ZXing, which also

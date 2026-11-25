@@ -29,7 +29,7 @@ settings:
     optIns: [ androidx.compose.ui.ExperimentalComposeUiApi, androidx.compose.foundation.ExperimentalFoundationApi ]
   compose:
     enabled: true
-    version: 1.13.0-beta02
+    version: 1.13.0-rc01
   jvm:
     jdk:
       version: 21

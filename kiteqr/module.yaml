@@ -11,7 +11,6 @@ product:
     - macosArm64
     - tvosArm64
     - tvosSimulatorArm64
-    - watchosArm32
     - watchosArm64
     - watchosSimulatorArm64
     - watchosDeviceArm64
@@ -34,7 +33,7 @@ repositories:
 
 settings:
   kotlin:
-    version: 2.4.21
+    version: 2.5.0
     optIns: [ kotlin.RequiresOptIn, kotlin.experimental.ExperimentalNativeApi ]
   jvm:
     jdk:
@@ -103,10 +102,6 @@ settings@tvosArm64:
     freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr, -Xshort-module-name=kiteqr ]
 
 settings@tvosSimulatorArm64:
-  kotlin:
-    freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr, -Xshort-module-name=kiteqr ]
-
-settings@watchosArm32:
   kotlin:
     freeCompilerArgs: [ -module-name=io.github.yuroyami:kiteqr, -Xshort-module-name=kiteqr ]
 
@@ -185,10 +180,6 @@ test-settings@tvosArm64:
     freeCompilerArgs: [ -module-name=kiteqr_test, -Xshort-module-name=kiteqr_test ]
 
 test-settings@tvosSimulatorArm64:
-  kotlin:
-    freeCompilerArgs: [ -module-name=kiteqr_test, -Xshort-module-name=kiteqr_test ]
-
-test-settings@watchosArm32:
   kotlin:
     freeCompilerArgs: [ -module-name=kiteqr_test, -Xshort-module-name=kiteqr_test ]
 

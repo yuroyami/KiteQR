@@ -8,7 +8,7 @@ the same here.
 direction and review of its author.</sub>
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.yuroyami/kiteqr)](https://central.sonatype.com/artifact/io.github.yuroyami/kiteqr)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **[Documentation](https://yuroyami.github.io/KiteQR/)** · a guide per task, plus
@@ -212,7 +212,7 @@ higher.
 | `iosX64` | yes | no |
 | `macosArm64` | yes | yes |
 | `tvosArm64`, `tvosSimulatorArm64` | yes | no |
-| `watchosArm32`, `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
+| `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
 | `linuxX64`, `linuxArm64`, `mingwX64` | yes | no |
 | `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | yes | no |
 | `js` | browser + Node | browser |

@@ -17,7 +17,7 @@ check both columns.
 | `iosX64` | yes | no |
 | `macosArm64` | yes | yes |
 | `tvosArm64`, `tvosSimulatorArm64` | yes | no |
-| `watchosArm32`, `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
+| `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
 | `linuxX64`, `linuxArm64`, `mingwX64` | yes | no |
 | `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | yes | no |
 | `js(IR)` | browser + Node | browser |

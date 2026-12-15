@@ -6,16 +6,16 @@ dependencies:
   - //kiteqr-compose
   - $compose.foundation
   # The toolchain cannot map every Compose version to a Material 3 version, so it is named here.
-  - org.jetbrains.compose.material3:material3:1.13.0-rc01
+  - org.jetbrains.compose.material3:material3:1.13.0
   - $compose.desktop.currentOs
 
 settings:
   kotlin:
-    version: 2.4.21
+    version: 2.5.0
     optIns: [ androidx.compose.material3.ExperimentalMaterial3Api, androidx.compose.ui.ExperimentalComposeUiApi ]
   compose:
     enabled: true
-    version: 1.13.0-rc01
+    version: 1.13.0
   jvm:
     jdk:
       version: 21

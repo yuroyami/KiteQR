@@ -159,8 +159,8 @@ transparent background.
 
 ### Draw in Compose
 
-`kiteqr-compose` adds three things: a `QrCode` composable, a
-`DrawScope.drawQrCode` extension, and `BitMatrix.toImageBitmap`.
+`kiteqr-compose` adds a `QrCode` composable, a `DrawScope.drawQrCode` extension,
+and `BitMatrix.toImageBitmap`.
 
 ```kotlin
 import androidx.compose.foundation.layout.size
@@ -175,6 +175,25 @@ QrCode(matrix, modifier = Modifier.size(240.dp), dark = Color.Black, light = Col
 Those five parameters are the whole composable. It fills the modifier's bounds
 and stays square and centered. It merges adjacent dark modules into horizontal
 runs, so there are no anti-aliasing seams.
+
+### Pixels from KiteCanvas
+
+`kiteqr-compose` also hands pixels to and from KiteCanvas, the Kite library for pixel
+buffers. `BitMatrix.toPixelBuffer` draws a code into a `PixelBuffer` of straight ARGB
+pixels, and `toImageBitmap` uses it. `PixelBuffer.toLuminanceSource` turns any buffer,
+for example a camera frame or a decoded image, into the input of `Qr.decode`.
+
+```kotlin
+import io.github.yuroyami.kitecanvas.pixels.toBufferedImage
+import io.github.yuroyami.kiteqr.compose.toLuminanceSource
+import io.github.yuroyami.kiteqr.compose.toPixelBuffer
+
+val pixels = matrix.toPixelBuffer(scale = 8)       // straight ARGB, 8 pixels per module
+val awt = pixels.toBufferedImage()                 // JVM; KiteCanvas also has Bitmap and CGImage
+val text = Qr.decode(pixels.toLuminanceSource()).getText()
+```
+
+The `kiteqr` core still depends on the Kotlin standard library only.
 
 ## Formats
 

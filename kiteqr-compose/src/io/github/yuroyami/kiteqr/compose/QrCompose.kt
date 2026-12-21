@@ -19,11 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toArgb
+import io.github.yuroyami.kitecanvas.pixels.compose.toImageBitmap
 import io.github.yuroyami.kiteqr.common.BitMatrix
 
 /**
@@ -90,46 +90,12 @@ fun DrawScope.drawQrCode(
 
 /**
  * Rasterises [this] matrix into an [ImageBitmap]. Useful for `Image(bitmap = ...)`,
- * sharing, or saving. [scale] is pixels per module.
+ * sharing, or saving. [scale] is pixels per module. The pixels come from
+ * [toPixelBuffer], and the KiteCanvas pixels layer makes the image.
  */
 fun BitMatrix.toImageBitmap(
     scale: Int = 8,
     quietZone: Int = 4,
     dark: Color = Color.Black,
     light: Color = Color.White,
-): ImageBitmap {
-    require(scale > 0) { "scale must be positive" }
-    require(quietZone >= 0) { "quietZone must be >= 0" }
-
-    val w = getWidth()
-    val h = getHeight()
-    val pxW = (w + 2 * quietZone) * scale
-    val pxH = (h + 2 * quietZone) * scale
-
-    val image = ImageBitmap(pxW, pxH)
-    val canvas = Canvas(image)
-    val paint = Paint()
-
-    paint.color = light
-    canvas.drawRect(0f, 0f, pxW.toFloat(), pxH.toFloat(), paint)
-
-    paint.color = dark
-    for (y in 0 until h) {
-        var x = 0
-        while (x < w) {
-            if (get(x, y)) {
-                var x2 = x
-                while (x2 < w && get(x2, y)) x2++
-                val left = ((x + quietZone) * scale).toFloat()
-                val top = ((y + quietZone) * scale).toFloat()
-                val right = ((x2 + quietZone) * scale).toFloat()
-                val bottom = top + scale
-                canvas.drawRect(left, top, right, bottom, paint)
-                x = x2
-            } else {
-                x++
-            }
-        }
-    }
-    return image
-}
+): ImageBitmap = toPixelBuffer(scale, quietZone, dark.toArgb(), light.toArgb()).toImageBitmap()

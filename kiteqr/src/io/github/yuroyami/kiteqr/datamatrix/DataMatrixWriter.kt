@@ -89,21 +89,20 @@ class DataMatrixWriter : Writer {
 
         val hasCompactionHint = hints != null && hints.containsKey(EncodeHintType.DATA_MATRIX_COMPACT) &&
             hints[EncodeHintType.DATA_MATRIX_COMPACT].toString().toBoolean()
+        val hasGS1FormatHint = hints != null && hints.containsKey(EncodeHintType.GS1_FORMAT) &&
+            hints[EncodeHintType.GS1_FORMAT].toString().toBoolean()
         if (hasCompactionHint) {
 
-            val hasGS1FormatHint = hints!!.containsKey(EncodeHintType.GS1_FORMAT) &&
-                hints[EncodeHintType.GS1_FORMAT].toString().toBoolean()
-
             var charset: KiteCharset? = null
-            val hasEncodingHint = hints.containsKey(EncodeHintType.CHARACTER_SET)
+            val hasEncodingHint = hints!!.containsKey(EncodeHintType.CHARACTER_SET)
             if (hasEncodingHint) {
                 charset = KiteCharsets.forName(hints[EncodeHintType.CHARACTER_SET].toString())
             }
-            encoded = MinimalEncoder.encodeHighLevel(contents, charset, if (hasGS1FormatHint) 0x1D else -1, shape)
+            encoded = MinimalEncoder.encodeHighLevel(contents, charset, if (hasGS1FormatHint) 0x1D else -1, shape, minSize, maxSize)
         } else {
             val hasForceC40Hint = hints != null && hints.containsKey(EncodeHintType.FORCE_C40) &&
                 hints[EncodeHintType.FORCE_C40].toString().toBoolean()
-            encoded = HighLevelEncoder.encodeHighLevel(contents, shape, minSize, maxSize, hasForceC40Hint)
+            encoded = HighLevelEncoder.encodeHighLevel(contents, shape, minSize, maxSize, hasForceC40Hint, hasGS1FormatHint)
         }
 
         val symbolInfo = SymbolInfo.lookup(encoded.length, shape, minSize, maxSize, true)

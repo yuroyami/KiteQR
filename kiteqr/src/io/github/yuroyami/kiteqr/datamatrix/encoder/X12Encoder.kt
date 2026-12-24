@@ -36,7 +36,7 @@ internal class X12Encoder : C40Encoder() {
             if ((count % 3) == 0) {
                 writeNextTriplet(context, buffer)
 
-                val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode())
+                val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode(), context.gs1)
                 if (newMode != getEncodingMode()) {
                     // Return to ASCII encodation, which will actually handle latch to new mode
                     context.signalEncoderChange(HighLevelEncoder.ASCII_ENCODATION)

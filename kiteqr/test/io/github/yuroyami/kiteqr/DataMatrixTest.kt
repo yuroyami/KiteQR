@@ -4,18 +4,26 @@
 package io.github.yuroyami.kiteqr
 
 import io.github.yuroyami.kiteqr.EncodeHintType.DATA_MATRIX_COMPACT
+import io.github.yuroyami.kiteqr.EncodeHintType.DATA_MATRIX_SHAPE
 import io.github.yuroyami.kiteqr.EncodeHintType.FORCE_C40
 import io.github.yuroyami.kiteqr.EncodeHintType.GS1_FORMAT
+import io.github.yuroyami.kiteqr.EncodeHintType.MAX_SIZE
+import io.github.yuroyami.kiteqr.EncodeHintType.MIN_SIZE
+import io.github.yuroyami.kiteqr.common.BitMatrix
+import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.datamatrix.DataMatrixWriter
 import io.github.yuroyami.kiteqr.datamatrix.decoder.DataBlock
 import io.github.yuroyami.kiteqr.datamatrix.decoder.Decoder
 import io.github.yuroyami.kiteqr.datamatrix.decoder.Version
+import io.github.yuroyami.kiteqr.datamatrix.encoder.DefaultPlacement
 import io.github.yuroyami.kiteqr.datamatrix.encoder.ErrorCorrection
 import io.github.yuroyami.kiteqr.datamatrix.encoder.SymbolInfo
+import io.github.yuroyami.kiteqr.datamatrix.encoder.SymbolShapeHint
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** Everything the Data Matrix writer writes must read back as the same text. */
 class DataMatrixTest {
@@ -94,6 +102,73 @@ class DataMatrixTest {
         for (n in 1..40) check("A".repeat(n) + "\u00C1", FORCE_C40 to true)
     }
 
+    private fun decode(vararg codewords: Int): DecoderResult {
+        // Data codewords of a 14x14 symbol, padded
+        val data = codewords + IntArray(8 - codewords.size) { if (it == 0) 129 else error("give at least 7 codewords") }
+        val symbol = SymbolInfo.lookup(8)!!
+        val placement = DefaultPlacement(
+            ErrorCorrection.encodeECC200(data.map { it.toChar() }.toCharArray().concatToString(), symbol),
+            symbol.getSymbolDataWidth(), symbol.getSymbolDataHeight(),
+        ).also { it.place() }
+        val size = symbol.getSymbolWidth()
+        val bits = BitMatrix(size, size)
+        for (y in 0 until size) for (x in 0 until size) {
+            val black = when {
+                x == 0 || y == size - 1 -> true
+                y == 0 -> x % 2 == 0
+                x == size - 1 -> y % 2 == 1
+                else -> placement.getBit(x - 1, y - 1)
+            }
+            if (black) bits.set(x, y)
+        }
+        return Decoder().decode(bits)
+    }
+
+    @Test
+    fun structured_append_header_is_not_text() {
+        assertEquals("ABCDEFGH", decode(66, 67, 68, 69, 70, 71, 72, 73).getText())
+        assertEquals("ABCD", decode(233, 15, 1, 1, 66, 67, 68, 69).getText())
+        assertEquals("ABCD", decode(233, 34, 50, 66, 66, 67, 68, 69).getText())
+        assertEquals(2, decode(233, 34, 50, 66, 232, 67, 68, 69).getSymbologyModifier())
+    }
+
+    @Test
+    fun x12_and_edifact_need_allowed_characters() {
+        for (text in listOf("N1*12*M-1*LOT 7\rPID*5", "N1*A/B\rDTM*AB.C**9/1*B2", "N3*12*9/1*LOT 7\rMAN*")) check(text)
+        val random = Random(2)
+        val parts = listOf("N1*", "PID*5", "LOT 7", "\r", "12*", "9/1*", "AB.C*", "M-1", ">", "B2")
+        repeat(20_000) { check(List(random.nextInt(2, 9)) { parts.random(random) }.joinToString("")) }
+    }
+
+    @Test
+    fun compact_rectangles_and_size_limits() {
+        for (n in 1..60) {
+            val text = "Rectangular label 7 (north) and some more text to fill it up".take(n)
+            check(text, DATA_MATRIX_COMPACT to true, DATA_MATRIX_SHAPE to SymbolShapeHint.FORCE_RECTANGLE)
+            check(text, DATA_MATRIX_COMPACT to true, MIN_SIZE to Dimension(20, 20))
+            check(text, DATA_MATRIX_COMPACT to true, MAX_SIZE to Dimension(40, 40), DATA_MATRIX_SHAPE to SymbolShapeHint.FORCE_SQUARE)
+        }
+        assertFailsWith<IllegalArgumentException> { check("A".repeat(99), DATA_MATRIX_COMPACT to true, MAX_SIZE to Dimension(12, 12)) }
+    }
+
+    @Test
+    fun gs1_format() {
+        val text = "0104912345123459\u001D10abcdefgh\u001D21IJKLMNOPQR"
+        for (mode in listOf(mapOf(), mapOf(DATA_MATRIX_COMPACT to true), mapOf(FORCE_C40 to true))) {
+            val matrix = DataMatrixWriter().encode(text, BarcodeFormat.DATA_MATRIX, 0, 0, mode + (GS1_FORMAT to true))
+            val result = Decoder().decode(matrix)
+            assertEquals("\u001D$text", result.getText())
+            assertEquals(2, result.getSymbologyModifier()) // ]d2 = GS1 Data Matrix
+        }
+    }
+
+    @Test
+    fun compact_yen_sign_and_overline() {
+        for (text in listOf("\u308A\u3093\u3054\u00A5100", "\u65E5\u672C\u203E", "\u65E5\u672C\\ ~")) {
+            check(text, DATA_MATRIX_COMPACT to true)
+        }
+    }
+
     @Test
     fun random_texts() {
         val random = Random(1)
@@ -102,8 +177,12 @@ class DataMatrixTest {
                 val text = CharArray(random.nextInt(1, 40)) { alphabet.random(random) }.concatToString()
                 check(text)
                 check(text, DATA_MATRIX_COMPACT to true)
-                assertEquals("\u001D$text", readBack(text, DATA_MATRIX_COMPACT to true, GS1_FORMAT to true))
                 check(text, FORCE_C40 to true)
+                // A separator at the start is the leading FNC1
+                val gs1 = if (text.length > 1 && text[0] == '\u001D') text else "\u001D$text"
+                assertEquals(gs1, readBack(text, GS1_FORMAT to true))
+                assertEquals(gs1, readBack(text, DATA_MATRIX_COMPACT to true, GS1_FORMAT to true))
+                assertEquals(gs1, readBack(text, FORCE_C40 to true, GS1_FORMAT to true))
             }
         }
     }

@@ -28,11 +28,16 @@ internal class Base256Encoder : Encoder {
         buffer.append('\u0000') //Initialize length field
         while (context.hasMoreCharacters()) {
             val c = context.getCurrentChar()
+            if (context.isFnc1(c)) {
+                // Base 256 has no FNC1, ASCII does
+                context.signalEncoderChange(HighLevelEncoder.ASCII_ENCODATION)
+                break
+            }
             buffer.append(c)
 
             context.pos++
 
-            val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode())
+            val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode(), context.gs1)
             if (newMode != getEncodingMode()) {
                 // Return to ASCII encodation, which will actually handle latch to new mode
                 context.signalEncoderChange(HighLevelEncoder.ASCII_ENCODATION)

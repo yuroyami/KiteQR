@@ -36,7 +36,7 @@ internal class EdifactEncoder : Encoder {
                 context.writeCodewords(encodeToCodewords(buffer))
                 buffer.deleteRange(0, 4)
 
-                val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode())
+                val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode(), context.gs1)
                 if (newMode != getEncodingMode()) {
                     // Return to ASCII encodation, which will actually handle latch to new mode
                     context.signalEncoderChange(HighLevelEncoder.ASCII_ENCODATION)

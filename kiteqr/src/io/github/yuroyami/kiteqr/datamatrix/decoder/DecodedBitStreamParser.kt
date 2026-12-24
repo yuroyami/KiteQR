@@ -84,6 +84,14 @@ internal object DecodedBitStreamParser {
         var mode = Mode.ASCII_ENCODE
         // Could look directly at 'bytes', if we're sure of not having to account for multi byte values
         val readerInit = bytes.isNotEmpty() && (bytes[0].toInt() and 0xFF) == 234
+        if (bytes.isNotEmpty() && (bytes[0].toInt() and 0xFF) == 233) {
+            // ISO/IEC 16022 5.6: Structured Append is followed by the position of the symbol in the sequence
+            // and two codewords of file identification, which are not text
+            if (bits.available() < 4 * 8) {
+                throw FormatException.getFormatInstance()
+            }
+            bits.readBits(4 * 8)
+        }
         val fnc1Positions = HashSet<Int>()
         val symbologyModifier: Int
         var isECIencoded = false
@@ -118,17 +126,17 @@ internal object DecodedBitStreamParser {
         if (isECIencoded) {
             // Examples for this numbers can be found in this documentation of a hardware barcode scanner:
             // https://honeywellaidc.force.com/supportppr/s/article/List-of-barcode-symbology-AIM-Identifiers
-            symbologyModifier = if (fnc1Positions.contains(0) || fnc1Positions.contains(4)) {
+            symbologyModifier = if (fnc1Positions.contains(0)) {
                 5
-            } else if (fnc1Positions.contains(1) || fnc1Positions.contains(5)) {
+            } else if (fnc1Positions.contains(1)) {
                 6
             } else {
                 4
             }
         } else {
-            symbologyModifier = if (fnc1Positions.contains(0) || fnc1Positions.contains(4)) {
+            symbologyModifier = if (fnc1Positions.contains(0)) {
                 2
-            } else if (fnc1Positions.contains(1) || fnc1Positions.contains(5)) {
+            } else if (fnc1Positions.contains(1)) {
                 3
             } else {
                 1
@@ -186,7 +194,7 @@ internal object DecodedBitStreamParser {
                         result.append(29.toChar()) // translate as ASCII 29
                     }
                     233 -> {} // Structured Append
-                        // Ignore for now
+                        // Effective only as first codeword (handled above)
                     234 -> {} // Reader Programming
                         // Effective only as first codeword (handled above)
                     235 -> // Upper Shift (shift to Extended ASCII)

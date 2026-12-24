@@ -53,7 +53,7 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
       val length = characterLengthAt(stringToEncode, i)
       val c = stringToEncode.substring(i, i + length)
       for (encoder in neededEncoders) {
-        if (c[0].code == fnc1 || encoder.canEncode(c)) {
+        if (c[0].code == fnc1 || canEncode(encoder, c)) {
           canEncode = true
           break
         }
@@ -62,7 +62,7 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
       if (!canEncode) {
         //for the character at position i we don't yet have an encoder in the list
         for (encoder in ENCODERS) {
-          if (encoder.canEncode(c)) {
+          if (canEncode(encoder, c)) {
             //Good, we found an encoder that can encode the character. We add him to the list and continue scanning
             //the input
             neededEncoders.add(encoder)
@@ -133,12 +133,20 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
   }
 
   fun canEncode(c: Char, encoderIndex: Int): Boolean {
-    val encoder = encoders[encoderIndex]!!
-    return encoder.canEncode(c.toString())
+    return canEncode(encoders[encoderIndex]!!, c.toString())
   }
 
   fun canEncode(s: String, encoderIndex: Int): Boolean {
-    return encoders[encoderIndex]!!.canEncode(s)
+    return canEncode(encoders[encoderIndex]!!, s)
+  }
+
+  /**
+   * Whether [s] can be encoded and the bytes also stand for [s]. Shift_JIS maps two characters one way only:
+   * the yen sign U+00A5 becomes 0x5C, which reads as a backslash, and the overline U+203E 0x7E, a tilde.
+   */
+  private fun canEncode(encoder: KiteCharset, s: String): Boolean {
+    return encoder.canEncode(s) &&
+        (encoder != StringUtils.SHIFT_JIS_CHARSET || encoder.decode(encoder.encode(s)) == s)
   }
 
   fun encode(c: Char, encoderIndex: Int): ByteArray {

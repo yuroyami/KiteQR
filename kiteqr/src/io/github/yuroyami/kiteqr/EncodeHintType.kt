@@ -52,9 +52,6 @@ enum class EncodeHintType {
      * the input that are not in the ISO-8859-1 character set. Based on experience, some scanners do not
      * support encodings like cp-1256 (Arabic). In such cases the encoding can be forced to UTF-8 by
      * means of the [CHARACTER_SET] encoding hint.
-     * Compact encoding also provides GS1-FNC1 support when [GS1_FORMAT] is selected. In this case
-     * group-separator character (ASCII 29 decimal) can be used to encode the positions of FNC1 codewords
-     * for the purpose of delimiting AIs.
      * This option and [FORCE_C40] are mutually exclusive.
      */
     DATA_MATRIX_COMPACT,
@@ -144,7 +141,8 @@ enum class EncodeHintType {
 
     /**
      * Specifies whether the data should be encoded to the GS1 standard (type Boolean, or "true" or "false"
-     * String value).
+     * String value). Used by the QR Code and Data Matrix writers. For Data Matrix, the group separator
+     * character (ASCII 29) in the contents stands for FNC1.
      */
     GS1_FORMAT,
 

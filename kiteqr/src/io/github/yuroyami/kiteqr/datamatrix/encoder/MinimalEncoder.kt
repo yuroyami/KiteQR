@@ -17,6 +17,7 @@
 
 package io.github.yuroyami.kiteqr.datamatrix.encoder
 
+import io.github.yuroyami.kiteqr.Dimension
 import io.github.yuroyami.kiteqr.common.MinimalECIInput
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
 import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
@@ -118,9 +119,19 @@ object MinimalEncoder {
      * @param fnc1 denotes the character in the input that represents the FNC1 character or -1 if this is not a GS1
      *   bar code. If the value is not -1 then a FNC1 is also prepended.
      * @param shape requested shape.
+     * @param minSize the minimum symbol size, or null. If no symbol fits the limits they have no effect here, and
+     *   [SymbolInfo.lookup] fails for the result.
+     * @param maxSize the maximum symbol size, or null
      * @return the encoded message (the char values range from 0 to 255)
      */
-    fun encodeHighLevel(msg: String, priorityCharset: KiteCharset?, fnc1: Int, shape: SymbolShapeHint): String {
+    fun encodeHighLevel(
+        msg: String,
+        priorityCharset: KiteCharset?,
+        fnc1: Int,
+        shape: SymbolShapeHint,
+        minSize: Dimension? = null,
+        maxSize: Dimension? = null,
+    ): String {
         var msg = msg
         var macroId = 0
         if (msg.startsWith(HighLevelEncoder.MACRO_05_HEADER) && msg.endsWith(HighLevelEncoder.MACRO_TRAILER)) {
@@ -130,7 +141,7 @@ object MinimalEncoder {
             macroId = 6
             msg = msg.substring(HighLevelEncoder.MACRO_06_HEADER.length, msg.length - 2)
         }
-        return KiteCharsets.ISO_8859_1.decode(encode(msg, priorityCharset, fnc1, shape, macroId))
+        return KiteCharsets.ISO_8859_1.decode(encode(msg, priorityCharset, fnc1, shape, macroId, minSize, maxSize))
     }
 
     /**
@@ -144,11 +155,24 @@ object MinimalEncoder {
      * @param fnc1 denotes the character in the input that represents the FNC1 character or -1 if this is not a GS1
      *   bar code. If the value is not -1 then a FNC1 is also prepended.
      * @param shape requested shape.
+     * @param minSize the minimum symbol size, or null. If no symbol fits the limits they have no effect here, and
+     *   [SymbolInfo.lookup] fails for the result.
+     * @param maxSize the maximum symbol size, or null
      * @param macroId Prepends the specified macro function in case that a value of 5 or 6 is specified.
      * @return An array of bytes representing the codewords of a minimal encoding.
      */
-    fun encode(input: String, priorityCharset: KiteCharset?, fnc1: Int, shape: SymbolShapeHint, macroId: Int): ByteArray {
-        return encodeMinimally(Input(input, priorityCharset, fnc1, shape, macroId)).getBytes()
+    fun encode(
+        input: String,
+        priorityCharset: KiteCharset?,
+        fnc1: Int,
+        shape: SymbolShapeHint,
+        macroId: Int,
+        minSize: Dimension? = null,
+        maxSize: Dimension? = null,
+    ): ByteArray {
+        // A FNC1 at the start of the contents is the one that is written ahead of the data
+        val data = if (fnc1 > 0 && input.length > 1 && input[0].code == fnc1) input.substring(1) else input
+        return encodeMinimally(Input(data, priorityCharset, fnc1, shape, macroId, minSize, maxSize)).getBytes()
     }
 
     fun addEdge(edges: Array<Array<Edge?>>, edge: Edge) {
@@ -238,7 +262,9 @@ object MinimalEncoder {
                 addEdge(edges, Edge(input, Mode.X12, from, 3, previous))
             }
 
-            addEdge(edges, Edge(input, Mode.B256, from, 1, previous))
+            if (!input.isFNC1(from)) { // Base 256 has no FNC1
+                addEdge(edges, Edge(input, Mode.B256, from, 1, previous))
+            }
         }
 
         //We create 4 EDF edges,  with 1, 2 3 or 4 characters length. The fourth normally doesn't have a latch to ASCII
@@ -508,33 +534,13 @@ object MinimalEncoder {
         }
 
         /** Returns the capacity in codewords of the smallest symbol that has enough capacity to fit the given minimal
-         * number of codewords.
+         * number of codewords and has the requested shape and size.
          **/
         fun getMinSymbolSize(minimum: Int): Int {
-            when (input.getShapeHint()) {
-                SymbolShapeHint.FORCE_SQUARE -> {
-                    for (capacity in squareCodewordCapacities) {
-                        if (capacity >= minimum) {
-                            return capacity
-                        }
-                    }
-                }
-                SymbolShapeHint.FORCE_RECTANGLE -> {
-                    for (capacity in rectangularCodewordCapacities) {
-                        if (capacity >= minimum) {
-                            return capacity
-                        }
-                    }
-                }
-                else -> {
-                }
-            }
-            for (capacity in allCodewordCapacities) {
-                if (capacity >= minimum) {
-                    return capacity
-                }
-            }
-            return allCodewordCapacities[allCodewordCapacities.size - 1]
+            // If no symbol fits the request, the caller finds out when it looks up the symbol
+            val symbol = input.lookupSymbol(minimum)
+                ?: SymbolInfo.lookup(minimum, SymbolShapeHint.FORCE_NONE, null, null, false)
+            return symbol?.getDataCapacity() ?: minimum
         }
 
         /** Returns the remaining capacity in codewords of the smallest symbol that has enough capacity to fit the given
@@ -690,16 +696,6 @@ object MinimalEncoder {
         }
 
         companion object {
-            private val allCodewordCapacities = intArrayOf(
-                3, 5, 8, 10, 12, 16, 18, 22, 30, 32, 36, 44, 49, 62, 86, 114,
-                144, 174, 204, 280, 368, 456, 576, 696, 816, 1050, 1304, 1558
-            )
-            private val squareCodewordCapacities = intArrayOf(
-                3, 5, 8, 12, 18, 22, 30, 36, 44, 62, 86, 114, 144, 174, 204,
-                280, 368, 456, 576, 696, 816, 1050, 1304, 1558
-            )
-            private val rectangularCodewordCapacities = intArrayOf(5, 10, 16, 33, 32, 49)
-
             fun getBytes(c: Int): ByteArray {
                 val result = ByteArray(1)
                 result[0] = c.toByte()
@@ -880,6 +876,8 @@ object MinimalEncoder {
         fnc1: Int,
         private val shape: SymbolShapeHint,
         private val macroId: Int,
+        private val minSize: Dimension? = null,
+        private val maxSize: Dimension? = null,
     ) : MinimalECIInput(stringToEncode, priorityCharset, fnc1) {
 
         fun getMacroId(): Int {
@@ -898,6 +896,11 @@ object MinimalEncoder {
 
         fun getShapeHint(): SymbolShapeHint {
             return shape
+        }
+
+        /** Returns the smallest symbol for the number of codewords that has the requested shape and size, or null. */
+        internal fun lookupSymbol(codewords: Int): SymbolInfo? {
+            return SymbolInfo.lookup(codewords, shape, minSize, maxSize, false)
         }
     }
 }

@@ -44,7 +44,7 @@ object HighLevelEncoder {
     /**
      * FNC1 Codeword
      */
-    //private const val FNC1: Char = 232.toChar()
+    const val FNC1: Char = '\u00E8'
 
     /**
      * Structured Append Codeword
@@ -170,6 +170,7 @@ object HighLevelEncoder {
      * @param minSize the minimum symbol size constraint or null for no constraint
      * @param maxSize the maximum symbol size constraint or null for no constraint
      * @param forceC40 enforce C40 encoding
+     * @param gs1      write a GS1 symbol: FNC1 comes first, and every group separator (0x1D) is written as FNC1
      * @return the encoded message (the char values range from 0 to 255)
      */
     fun encodeHighLevel(
@@ -178,6 +179,7 @@ object HighLevelEncoder {
         minSize: Dimension?,
         maxSize: Dimension?,
         forceC40: Boolean,
+        gs1: Boolean = false,
     ): String {
         //the codewords 0..255 are encoded as Unicode characters
         val c40Encoder = C40Encoder()
@@ -189,6 +191,14 @@ object HighLevelEncoder {
         val context = EncoderContext(msg)
         context.setSymbolShape(shape)
         context.setSizeConstraints(minSize, maxSize)
+        context.gs1 = gs1
+
+        if (gs1) {
+            context.writeCodeword(FNC1)
+            if (msg.length > 1 && context.isFnc1(msg[0])) {
+                context.pos++ // the contents start with the FNC1 that was just written
+            }
+        }
 
         if (msg.startsWith(MACRO_05_HEADER) && msg.endsWith(MACRO_TRAILER)) {
             context.writeCodeword(MACRO_05)
@@ -237,16 +247,18 @@ object HighLevelEncoder {
         return context.getCodewords().toString()
     }
 
-    fun lookAheadTest(msg: CharSequence, startpos: Int, currentMode: Int): Int {
-        val newMode = lookAheadTestIntern(msg, startpos, currentMode)
-        if (currentMode == X12_ENCODATION && newMode == X12_ENCODATION) {
+    fun lookAheadTest(msg: CharSequence, startpos: Int, currentMode: Int, gs1: Boolean = false): Int {
+        val newMode = lookAheadTestIntern(msg, startpos, currentMode, gs1)
+        // X12 and EDIFACT take 3 or 4 characters before the next look-ahead, and cannot encode other characters.
+        // This is as true for a switch to these modes as for staying in them.
+        if (newMode == X12_ENCODATION) {
             val endpos = minOf(startpos + 3, msg.length)
             for (i in startpos until endpos) {
                 if (!isNativeX12(msg[i])) {
                     return ASCII_ENCODATION
                 }
             }
-        } else if (currentMode == EDIFACT_ENCODATION && newMode == EDIFACT_ENCODATION) {
+        } else if (newMode == EDIFACT_ENCODATION) {
             val endpos = minOf(startpos + 4, msg.length)
             for (i in startpos until endpos) {
                 if (!isNativeEDIFACT(msg[i])) {
@@ -257,7 +269,7 @@ object HighLevelEncoder {
         return newMode
     }
 
-    fun lookAheadTestIntern(msg: CharSequence, startpos: Int, currentMode: Int): Int {
+    fun lookAheadTestIntern(msg: CharSequence, startpos: Int, currentMode: Int, gs1: Boolean = false): Int {
         if (startpos >= msg.length) {
             return currentMode
         }
@@ -352,7 +364,7 @@ object HighLevelEncoder {
             }
 
             // step Q
-            if (isSpecialB256(c)) {
+            if (isSpecialB256(c, gs1)) {
                 charCounts[BASE256_ENCODATION] += 4.0f
             } else {
                 charCounts[BASE256_ENCODATION]++
@@ -492,8 +504,8 @@ object HighLevelEncoder {
         return ch >= ' ' && ch <= '^'
     }
 
-    private fun isSpecialB256(ch: Char): Boolean {
-        return false //TODO NOT IMPLEMENTED YET!!!
+    private fun isSpecialB256(ch: Char, gs1: Boolean): Boolean {
+        return gs1 && ch == '\u001D' // FNC1
     }
 
     /**

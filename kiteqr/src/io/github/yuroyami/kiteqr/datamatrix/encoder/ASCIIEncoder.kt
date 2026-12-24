@@ -36,8 +36,14 @@ internal class ASCIIEncoder : Encoder {
             context.pos += 2
         } else {
             val c = context.getCurrentChar()
-            val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode())
-            if (newMode != getEncodingMode()) {
+            val newMode = HighLevelEncoder.lookAheadTest(context.getMessage(), context.pos, getEncodingMode(), context.gs1)
+            if (context.isFnc1(c) &&
+                newMode != HighLevelEncoder.C40_ENCODATION && newMode != HighLevelEncoder.TEXT_ENCODATION
+            ) {
+                // The other modes have no FNC1
+                context.writeCodeword(HighLevelEncoder.FNC1)
+                context.pos++
+            } else if (newMode != getEncodingMode()) {
                 when (newMode) {
                     HighLevelEncoder.BASE256_ENCODATION -> {
                         context.writeCodeword(HighLevelEncoder.LATCH_TO_BASE256)

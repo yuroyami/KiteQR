@@ -32,6 +32,9 @@ internal class EncoderContext(msg: String) {
     private var symbolInfo: SymbolInfo? = null
     private var skipAtEnd: Int = 0
 
+    /** Whether group separators are FNC1 characters */
+    var gs1: Boolean = false
+
     init {
         //From this point on Strings are not Unicode anymore!
         val msgBinary = KiteCharsets.ISO_8859_1.encode(msg)
@@ -59,6 +62,10 @@ internal class EncoderContext(msg: String) {
     fun setSizeConstraints(minSize: Dimension?, maxSize: Dimension?) {
         this.minSize = minSize
         this.maxSize = maxSize
+    }
+
+    fun isFnc1(c: Char): Boolean {
+        return gs1 && c == '\u001D'
     }
 
     fun getMessage(): String {

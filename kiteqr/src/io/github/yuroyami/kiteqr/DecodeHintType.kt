@@ -78,8 +78,8 @@ enum class DecodeHintType(
 
     /**
      * Assume the barcode is being processed as a GS1 barcode, and modify behavior as needed.
-     * For example this affects FNC1 handling for Code 128 (aka GS1-128). Doesn't matter what it maps to;
-     * use `true`.
+     * For example, a GS1-128 code (Code 128) then gets the prefix `]C1`. The separators between its fields
+     * are returned as ASCII 29 (GS) with and without this hint. Doesn't matter what it maps to; use `true`.
      */
     ASSUME_GS1(Unit::class),
 

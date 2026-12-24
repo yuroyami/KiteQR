@@ -65,7 +65,7 @@ internal class AI01393xDecoder internal constructor(information: BitArray) : AI0
         HEADER_SIZE + GTIN_SIZE + LAST_DIGIT_SIZE + FIRST_THREE_DIGITS_SIZE, null)
     buf.append(generalInformation.getNewString())
 
-    return buf.toString()
+    return this.getGeneralDecoder().decodeAllCodesAfter(buf, generalInformation)
   }
 
   companion object {

@@ -63,8 +63,29 @@ class RSS14Reader : AbstractRSSReader() {
     }
 
     private fun decodePair(row: BitArray, right: Boolean, rowNumber: Int, hints: Map<DecodeHintType, *>?): Pair? {
+        // A data character can hold elements that look like a finder pattern. When the characters around a candidate
+        // cannot be decoded, go on two elements further.
+        var offset = 0
+        while (true) {
+            val startEnd = try {
+                findFinderPattern(row, right, offset)
+            } catch (ignored: NotFoundException) {
+                return null
+            }
+            decodePair(row, right, rowNumber, startEnd, hints)?.let { return it }
+            offset = if (row.get(startEnd[0])) {
+                row.getNextSet(row.getNextUnset(startEnd[0]))
+            } else {
+                row.getNextUnset(row.getNextSet(startEnd[0]))
+            }
+        }
+    }
+
+    private fun decodePair(
+        row: BitArray, right: Boolean, rowNumber: Int, finderStartEnd: IntArray, hints: Map<DecodeHintType, *>?
+    ): Pair? {
         try {
-            var startEnd = findFinderPattern(row, right)
+            var startEnd = finderStartEnd
             val pattern = parseFoundFinderPattern(row, rowNumber, right, startEnd)
 
             val resultPointCallback = if (hints == null) null else
@@ -185,7 +206,7 @@ class RSS14Reader : AbstractRSSReader() {
     }
 
     @Throws(NotFoundException::class)
-    private fun findFinderPattern(row: BitArray, rightFinderPattern: Boolean): IntArray {
+    private fun findFinderPattern(row: BitArray, rightFinderPattern: Boolean, startOffset: Int): IntArray {
 
         val counters = getDecodeFinderCounters()
         counters[0] = 0
@@ -195,7 +216,7 @@ class RSS14Reader : AbstractRSSReader() {
 
         val width = row.getSize()
         var isWhite = false
-        var rowOffset = 0
+        var rowOffset = startOffset
         while (rowOffset < width) {
             isWhite = !row.get(rowOffset)
             if (rightFinderPattern == isWhite) {
@@ -372,7 +393,7 @@ class RSS14Reader : AbstractRSSReader() {
             if (decrementEven) {
                 throw NotFoundException.getNotFoundInstance()
             }
-            increment(getEvenCounts(), getOddRoundingErrors())
+            increment(getEvenCounts(), getEvenRoundingErrors())
         }
         if (decrementEven) {
             decrement(getEvenCounts(), getEvenRoundingErrors())
@@ -419,7 +440,8 @@ class RSS14Reader : AbstractRSSReader() {
         }
 
         private fun constructResult(leftPair: Pair, rightPair: Pair): Result {
-            val symbolValue = 4537077L * leftPair.getValue() + rightPair.getValue()
+            // A symbol with a composite component has the linkage flag, which adds 10^13 to the value
+            val symbolValue = (4537077L * leftPair.getValue() + rightPair.getValue()) % 10_000_000_000_000L
             val text = symbolValue.toString()
 
             val buffer = StringBuilder(14)

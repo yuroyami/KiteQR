@@ -54,7 +54,7 @@ internal class AI01392xDecoder internal constructor(information: BitArray) : AI0
         this.getGeneralDecoder().decodeGeneralPurposeField(HEADER_SIZE + GTIN_SIZE + LAST_DIGIT_SIZE, null)
     buf.append(decodedInformation.getNewString())
 
-    return buf.toString()
+    return this.getGeneralDecoder().decodeAllCodesAfter(buf, decodedInformation)
   }
 
   companion object {

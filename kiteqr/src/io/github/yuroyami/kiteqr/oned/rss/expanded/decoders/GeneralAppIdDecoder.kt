@@ -39,8 +39,19 @@ internal class GeneralAppIdDecoder internal constructor(private val information:
 
   @Throws(NotFoundException::class, FormatException::class)
   fun decodeAllCodes(buff: StringBuilder, initialPosition: Int): String {
+    return decodeAllCodes(buff, initialPosition, null)
+  }
+
+  /** Appends the fields that follow [previous], a value without its own AI. */
+  @Throws(NotFoundException::class, FormatException::class)
+  fun decodeAllCodesAfter(buff: StringBuilder, previous: DecodedInformation): String {
+    val remaining = if (previous.isRemaining()) previous.getRemainingValue().toString() else null
+    return decodeAllCodes(buff, previous.getNewPosition(), remaining)
+  }
+
+  private fun decodeAllCodes(buff: StringBuilder, initialPosition: Int, initialRemaining: String?): String {
     var currentPosition = initialPosition
-    var remaining: String? = null
+    var remaining = initialRemaining
     do {
       val info = this.decodeGeneralPurposeField(currentPosition, remaining)
       val parsedFields = FieldParser.parseFieldsInGeneralPurpose(info.getNewString())

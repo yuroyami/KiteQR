@@ -39,9 +39,6 @@ class Code128Reader : OneDReader() {
 
         val convertFNC1 = hints != null && hints.containsKey(DecodeHintType.ASSUME_GS1)
 
-        var symbologyModifier = 0
-        var readerInit = false
-
         val startPatternInfo = findStartPattern(row)
         val startCode = startPatternInfo[2]
 
@@ -56,226 +53,26 @@ class Code128Reader : OneDReader() {
             else -> throw FormatException.getFormatInstance()
         }
 
-        var done = false
-        var isNextShifted = false
-
-        val result = StringBuilder(20)
-
         var lastStart = startPatternInfo[0]
         var nextStart = startPatternInfo[1]
         val counters = IntArray(6)
 
-        var lastCode = 0
-        var code = 0
-        var checksumTotal = startCode
-        var multiplier = 0
-        var lastCharacterWasPrintable = true
-        var upperMode = false
-        var shiftUpperMode = false
-
-        while (!done) {
-
-            val unshift = isNextShifted
-            isNextShifted = false
-
-            // Save off last code
-            lastCode = code
-
-            // Decode another code from image
-            code = decodeCode(row, counters, nextStart)
-
+        // Pass 1: read all codes up to CODE_STOP
+        while (true) {
+            val code = decodeCode(row, counters, nextStart)
             rawCodes.add(code.toByte())
 
-            // Remember whether the last code was printable or not (excluding CODE_STOP)
-            if (code != CODE_STOP) {
-                lastCharacterWasPrintable = true
-            }
-
-            // Add to checksum computation (if not CODE_STOP of course)
-            if (code != CODE_STOP) {
-                multiplier++
-                checksumTotal += multiplier * code
-            }
-
-            // Advance to where the next code will to start
+            // Advance to where the next code will start
             lastStart = nextStart
             for (counter in counters) {
                 nextStart += counter
             }
 
-            // Take care of illegal start codes
             when (code) {
+                CODE_STOP -> break
+                // Take care of illegal start codes
                 CODE_START_A, CODE_START_B, CODE_START_C ->
                     throw FormatException.getFormatInstance()
-            }
-
-            when (codeSet) {
-
-                CODE_CODE_A -> {
-                    if (code < 64) {
-                        if (shiftUpperMode == upperMode) {
-                            result.append((' '.code + code).toChar())
-                        } else {
-                            result.append((' '.code + code + 128).toChar())
-                        }
-                        shiftUpperMode = false
-                    } else if (code < 96) {
-                        if (shiftUpperMode == upperMode) {
-                            result.append((code - 64).toChar())
-                        } else {
-                            result.append((code + 64).toChar())
-                        }
-                        shiftUpperMode = false
-                    } else {
-                        // Don't let CODE_STOP, which always appears, affect whether whether we think the last
-                        // code was printable or not.
-                        if (code != CODE_STOP) {
-                            lastCharacterWasPrintable = false
-                        }
-                        when (code) {
-                            CODE_FNC_1 -> {
-                                if (result.length == 0) { // FNC1 at first or second character determines the symbology
-                                    symbologyModifier = 1
-                                } else if (result.length == 1) {
-                                    symbologyModifier = 2
-                                }
-                                if (convertFNC1) {
-                                    if (result.length == 0) {
-                                        // GS1 specification 5.4.3.7. and 5.4.6.4. If the first char after the start code
-                                        // is FNC1 then this is GS1-128. We add the symbology identifier.
-                                        result.append("]C1")
-                                    } else {
-                                        // GS1 specification 5.4.7.5. Every subsequent FNC1 is returned as ASCII 29 (GS)
-                                        result.append(29.toChar())
-                                    }
-                                }
-                            }
-                            CODE_FNC_2 ->
-                                symbologyModifier = 4
-                            CODE_FNC_3 ->
-                                readerInit = true
-                            CODE_FNC_4_A ->
-                                if (!upperMode && shiftUpperMode) {
-                                    upperMode = true
-                                    shiftUpperMode = false
-                                } else if (upperMode && shiftUpperMode) {
-                                    upperMode = false
-                                    shiftUpperMode = false
-                                } else {
-                                    shiftUpperMode = true
-                                }
-                            CODE_SHIFT -> {
-                                isNextShifted = true
-                                codeSet = CODE_CODE_B
-                            }
-                            CODE_CODE_B ->
-                                codeSet = CODE_CODE_B
-                            CODE_CODE_C ->
-                                codeSet = CODE_CODE_C
-                            CODE_STOP ->
-                                done = true
-                        }
-                    }
-                }
-                CODE_CODE_B -> {
-                    if (code < 96) {
-                        if (shiftUpperMode == upperMode) {
-                            result.append((' '.code + code).toChar())
-                        } else {
-                            result.append((' '.code + code + 128).toChar())
-                        }
-                        shiftUpperMode = false
-                    } else {
-                        if (code != CODE_STOP) {
-                            lastCharacterWasPrintable = false
-                        }
-                        when (code) {
-                            CODE_FNC_1 -> {
-                                if (result.length == 0) { // FNC1 at first or second character determines the symbology
-                                    symbologyModifier = 1
-                                } else if (result.length == 1) {
-                                    symbologyModifier = 2
-                                }
-                                if (convertFNC1) {
-                                    if (result.length == 0) {
-                                        // GS1 specification 5.4.3.7. and 5.4.6.4. If the first char after the start code
-                                        // is FNC1 then this is GS1-128. We add the symbology identifier.
-                                        result.append("]C1")
-                                    } else {
-                                        // GS1 specification 5.4.7.5. Every subsequent FNC1 is returned as ASCII 29 (GS)
-                                        result.append(29.toChar())
-                                    }
-                                }
-                            }
-                            CODE_FNC_2 ->
-                                symbologyModifier = 4
-                            CODE_FNC_3 ->
-                                readerInit = true
-                            CODE_FNC_4_B ->
-                                if (!upperMode && shiftUpperMode) {
-                                    upperMode = true
-                                    shiftUpperMode = false
-                                } else if (upperMode && shiftUpperMode) {
-                                    upperMode = false
-                                    shiftUpperMode = false
-                                } else {
-                                    shiftUpperMode = true
-                                }
-                            CODE_SHIFT -> {
-                                isNextShifted = true
-                                codeSet = CODE_CODE_A
-                            }
-                            CODE_CODE_A ->
-                                codeSet = CODE_CODE_A
-                            CODE_CODE_C ->
-                                codeSet = CODE_CODE_C
-                            CODE_STOP ->
-                                done = true
-                        }
-                    }
-                }
-                CODE_CODE_C -> {
-                    if (code < 100) {
-                        if (code < 10) {
-                            result.append('0')
-                        }
-                        result.append(code)
-                    } else {
-                        if (code != CODE_STOP) {
-                            lastCharacterWasPrintable = false
-                        }
-                        when (code) {
-                            CODE_FNC_1 -> {
-                                if (result.length == 0) { // FNC1 at first or second character determines the symbology
-                                    symbologyModifier = 1
-                                } else if (result.length == 1) {
-                                    symbologyModifier = 2
-                                }
-                                if (convertFNC1) {
-                                    if (result.length == 0) {
-                                        // GS1 specification 5.4.3.7. and 5.4.6.4. If the first char after the start code
-                                        // is FNC1 then this is GS1-128. We add the symbology identifier.
-                                        result.append("]C1")
-                                    } else {
-                                        // GS1 specification 5.4.7.5. Every subsequent FNC1 is returned as ASCII 29 (GS)
-                                        result.append(29.toChar())
-                                    }
-                                }
-                            }
-                            CODE_CODE_A ->
-                                codeSet = CODE_CODE_A
-                            CODE_CODE_B ->
-                                codeSet = CODE_CODE_B
-                            CODE_STOP ->
-                                done = true
-                        }
-                    }
-                }
-            }
-
-            // Unshift back to another code set if we were shifted
-            if (unshift) {
-                codeSet = if (codeSet == CODE_CODE_A) CODE_CODE_B else CODE_CODE_A
             }
         }
 
@@ -294,34 +91,119 @@ class Code128Reader : OneDReader() {
             throw NotFoundException.getNotFoundInstance()
         }
 
-        // Pull out from sum the value of the penultimate check code
-        checksumTotal -= multiplier * lastCode
-        // lastCode is the checksum then:
-        if (checksumTotal % 103 != lastCode) {
-            throw ChecksumException.getChecksumInstance()
-        }
-
-        // Need to pull out the check digits from string
-        val resultLength = result.length
-        if (resultLength == 0) {
-            // false positive
+        // A symbol has at least a start code, one character, the check character and a stop code
+        val rawCodesSize = rawCodes.size
+        if (rawCodesSize < 4) {
             throw NotFoundException.getNotFoundInstance()
         }
 
-        // Only bother if the result had at least one character, and if the checksum digit happened to
-        // be a printable character. If it was just interpreted as a control code, nothing to remove.
-        if (resultLength > 0 && lastCharacterWasPrintable) {
-            if (codeSet == CODE_CODE_C) {
-                result.deleteRange(resultLength - 2, resultLength)
-            } else {
-                result.deleteRange(resultLength - 1, resultLength)
+        // Verify the checksum before anything is decoded
+        val payloadEnd = rawCodesSize - 2 // index of the check character
+        var checksumTotal = startCode
+        for (i in 1 until payloadEnd) {
+            checksumTotal = (checksumTotal + i * (rawCodes[i].toInt() and 0xFF)) % 103
+        }
+        if (checksumTotal != (rawCodes[payloadEnd].toInt() and 0xFF)) {
+            throw ChecksumException.getChecksumInstance()
+        }
+
+        // Pass 2: decode the characters without the check character, which could look like a function code
+        val result = StringBuilder(20)
+        var symbologyModifier = 0
+        var readerInit = false
+        var isNextShifted = false
+        var upperMode = false
+        var shiftUpperMode = false
+
+        for (i in 1 until payloadEnd) {
+            val code = rawCodes[i].toInt() and 0xFF
+
+            var currentCodeSet = codeSet
+            if (isNextShifted) {
+                currentCodeSet = if (codeSet == CODE_CODE_A) CODE_CODE_B else CODE_CODE_A
+                isNextShifted = false
             }
+
+            if (code == CODE_FNC_1) {
+                if (i == 1) {
+                    // GS1 specification 5.4.3.7. and 5.4.6.4. If the first char after the start code
+                    // is FNC1 then this is GS1-128.
+                    symbologyModifier = 1
+                    if (convertFNC1) {
+                        result.append("]C1")
+                    }
+                } else if (i == 2 && result.isNotEmpty() && symbologyModifier == 0) {
+                    // ISO/IEC 15417 4.3.4.3 and Annex B: FNC1 in the second position means ]C2
+                    symbologyModifier = 2
+                    if (convertFNC1) {
+                        result.append(29.toChar())
+                    }
+                } else {
+                    // GS1 specification 5.4.7.5. Every subsequent FNC1 is returned as ASCII 29 (GS)
+                    result.append(29.toChar())
+                }
+                continue
+            }
+
+            when (currentCodeSet) {
+
+                CODE_CODE_A, CODE_CODE_B -> {
+                    val isA = currentCodeSet == CODE_CODE_A
+                    if (code < 96) {
+                        val char = if (isA && code >= 64) code - 64 else ' '.code + code
+                        result.append((if (shiftUpperMode == upperMode) char else char + 128).toChar())
+                        shiftUpperMode = false
+                    } else {
+                        when (code) {
+                            CODE_FNC_2 ->
+                                symbologyModifier = 4
+                            CODE_FNC_3 ->
+                                readerInit = true
+                            // FNC4 has the value of the switch to the current code set
+                            (if (isA) CODE_FNC_4_A else CODE_FNC_4_B) ->
+                                if (shiftUpperMode) {
+                                    upperMode = !upperMode
+                                    shiftUpperMode = false
+                                } else {
+                                    shiftUpperMode = true
+                                }
+                            CODE_SHIFT ->
+                                isNextShifted = true
+                            CODE_CODE_A ->
+                                codeSet = CODE_CODE_A
+                            CODE_CODE_B ->
+                                codeSet = CODE_CODE_B
+                            CODE_CODE_C ->
+                                codeSet = CODE_CODE_C
+                        }
+                    }
+                }
+                CODE_CODE_C -> {
+                    if (code < 100) {
+                        if (code < 10) {
+                            result.append('0')
+                        }
+                        result.append(code)
+                    } else {
+                        when (code) {
+                            CODE_CODE_A ->
+                                codeSet = CODE_CODE_A
+                            CODE_CODE_B ->
+                                codeSet = CODE_CODE_B
+                        }
+                    }
+                }
+            }
+        }
+
+        if (result.isEmpty() && !readerInit) {
+            // false positive
+            throw NotFoundException.getNotFoundInstance()
         }
 
         val left = (startPatternInfo[1] + startPatternInfo[0]) / 2.0f
         val right = lastStart + lastPatternSize / 2.0f
 
-        val rawCodesSize = rawCodes.size
         val rawBytes = ByteArray(rawCodesSize)
         for (i in 0 until rawCodesSize) {
             rawBytes[i] = rawCodes[i]

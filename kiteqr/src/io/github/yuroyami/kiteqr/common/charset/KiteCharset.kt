@@ -54,6 +54,13 @@ object KiteCharsets {
     val US_ASCII: KiteCharset = UsAsciiCharset
     val UTF_16BE: KiteCharset = Utf16BeCharset
 
+    /**
+     * UTF-16 with a byte order mark: read and dropped by `decode`, big endian when there is none.
+     * For readers only. [forName] does not know it, because no ECI stands for it, so a barcode
+     * could not say that its text is UTF-16.
+     */
+    val UTF_16: KiteCharset = Utf16Charset
+
     /** Every charset KiteQR knows about, core first then table-driven. */
     val all: List<KiteCharset> by lazy {
         buildList {
@@ -283,5 +290,37 @@ private object Utf16BeCharset : KiteCharset {
     }
 
     // All Kotlin chars (incl. surrogates) round-trip through UTF-16BE.
+    override fun canEncode(text: String): Boolean = true
+}
+
+/**
+ * UTF-16 with a byte order mark (matches StandardCharsets.UTF_16): decoding uses the mark to pick
+ * the byte order and drops it, and assumes big endian without one. Encoding writes a big-endian
+ * mark and then big-endian data.
+ */
+private object Utf16Charset : KiteCharset {
+    override val name: String get() = "UTF-16"
+
+    override fun encode(text: String): ByteArray =
+        if (text.isEmpty()) ByteArray(0) else byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + Utf16BeCharset.encode(text)
+
+    override fun decode(bytes: ByteArray, offset: Int, length: Int): String {
+        if (length >= 2) {
+            val b0 = bytes[offset].toInt() and 0xFF
+            val b1 = bytes[offset + 1].toInt() and 0xFF
+            if (b0 == 0xFE && b1 == 0xFF) return Utf16BeCharset.decode(bytes, offset + 2, length - 2)
+            if (b0 == 0xFF && b1 == 0xFE) {
+                val swapped = bytes.copyOfRange(offset + 2, offset + length)
+                for (i in 0 until swapped.size - 1 step 2) {
+                    val b = swapped[i]
+                    swapped[i] = swapped[i + 1]
+                    swapped[i + 1] = b
+                }
+                return Utf16BeCharset.decode(swapped, 0, swapped.size)
+            }
+        }
+        return Utf16BeCharset.decode(bytes, offset, length)
+    }
+
     override fun canEncode(text: String): Boolean = true
 }

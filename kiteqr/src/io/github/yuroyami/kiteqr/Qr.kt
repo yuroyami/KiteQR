@@ -16,6 +16,7 @@ package io.github.yuroyami.kiteqr
 
 import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.HybridBinarizer
+import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import io.github.yuroyami.kiteqr.qrcode.QRCodeReader
 import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
 import io.github.yuroyami.kiteqr.qrcode.encoder.Encoder
@@ -34,8 +35,11 @@ object Qr {
      * `toSvg()` / `toPng()` (see `io.github.yuroyami.kiteqr.render`).
      *
      * @param ecLevel error-correction level (L < M < Q < H redundancy).
-     * @param characterSet forces a specific ECI charset (e.g. "UTF-8", "Shift_JIS").
+     * @param characterSet forces a specific ECI charset (e.g. "UTF-8", "Shift_JIS"). Characters that
+     *   the charset does not have become `?`. When null, text with any character above U+007F is
+     *   written as UTF-8 with an ECI, so that no character is lost and readers need not guess.
      * @param version pins the QR version (1..40); omit to auto-size.
+     * @throws IllegalArgumentException if [contents] is empty or [characterSet] is not supported.
      */
     fun encode(
         contents: String,
@@ -46,7 +50,12 @@ object Qr {
         require(contents.isNotEmpty()) { "Found empty contents" }
 
         val hints = HashMap<EncodeHintType, Any?>()
-        if (characterSet != null) hints[EncodeHintType.CHARACTER_SET] = characterSet
+        if (characterSet != null) {
+            require(KiteCharsets.forName(characterSet) != null) { "Unsupported character set: $characterSet" }
+            hints[EncodeHintType.CHARACTER_SET] = characterSet
+        } else if (contents.any { it.code > 0x7F }) {
+            hints[EncodeHintType.CHARACTER_SET] = "UTF-8"
+        }
         if (version != null) hints[EncodeHintType.QR_VERSION] = version
 
         val code = Encoder.encode(contents, ecLevel, if (hints.isEmpty()) null else hints)

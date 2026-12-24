@@ -68,12 +68,25 @@ open class Detector(private val image: BitMatrix) {
    * @throws FormatException if a QR Code cannot be decoded
    */
   fun detect(hints: Map<DecodeHintType, Any?>?): DetectorResult {
+    return detect(hints, false)
+  }
+
+  /** True if the last [detect] did not look at the whole image for finder patterns. */
+  internal var stoppedEarly = false
+    private set
+
+  internal fun detect(hints: Map<DecodeHintType, Any?>?, fullScan: Boolean): DetectorResult {
 
     resultPointCallback = if (hints == null) null
         else hints[DecodeHintType.NEED_RESULT_POINT_CALLBACK] as ResultPointCallback?
 
     val finder = FinderPatternFinder(image, resultPointCallback)
-    val info = finder.find(hints)
+    stoppedEarly = false
+    val info = try {
+      finder.find(hints, fullScan)
+    } finally {
+      stoppedEarly = finder.stoppedEarly
+    }
 
     return processFinderPatternInfo(info)
   }

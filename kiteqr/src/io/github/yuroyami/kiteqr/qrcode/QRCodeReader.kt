@@ -24,6 +24,7 @@ import io.github.yuroyami.kiteqr.DecodeHintType
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.Reader
+import io.github.yuroyami.kiteqr.ReaderException
 import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.ResultMetadataType
 import io.github.yuroyami.kiteqr.ResultPoint
@@ -60,16 +61,32 @@ open class QRCodeReader : Reader {
   }
 
   final override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
-    val decoderResult: DecoderResult
-    val points: Array<ResultPoint>
+    var decoderResult: DecoderResult
+    var points: Array<ResultPoint>
     if (hints != null && hints.containsKey(DecodeHintType.PURE_BARCODE)) {
       val bits = extractPureBits(image.getBlackMatrix())
       decoderResult = decoder.decode(bits, hints)
       points = NO_POINTS
     } else {
-      val detectorResult = Detector(image.getBlackMatrix()).detect(hints)
-      decoderResult = decoder.decode(detectorResult.getBits(), hints)
-      points = detectorResult.getPoints()
+      val detector = Detector(image.getBlackMatrix())
+      try {
+        val detectorResult = detector.detect(hints)
+        decoderResult = decoder.decode(detectorResult.getBits(), hints)
+        points = detectorResult.getPoints()
+      } catch (e: ReaderException) {
+        if (!detector.stoppedEarly) {
+          throw e
+        }
+        // One of the three patterns that ended the search may be data that looks like a finder pattern.
+        // Look at the rest of the image as well.
+        try {
+          val detectorResult = detector.detect(hints, true)
+          decoderResult = decoder.decode(detectorResult.getBits(), hints)
+          points = detectorResult.getPoints()
+        } catch (ignored: ReaderException) {
+          throw e
+        }
+      }
     }
 
     // If the code was mirrored: swap the bottom-left and the top-right points.

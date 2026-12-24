@@ -9,7 +9,7 @@ import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
 val matrix = Qr.encode(
     contents = "https://example.com",
     ecLevel = ErrorCorrectionLevel.Q,   // L < M < Q < H redundancy
-    characterSet = null,                 // e.g. "UTF-8", "Shift_JIS" to force an ECI
+    characterSet = null,                 // null writes non-ASCII text as UTF-8; "Shift_JIS" etc. forces an ECI
     version = null,                      // pin 1..40, or null to auto-size
 )
 ```
@@ -20,6 +20,12 @@ zone, no scaling. Render it with [`toSvg()` / `toPng()`](rendering.md) or the
 
 Numeric, alphanumeric, byte and Kanji (Shift_JIS) modes all work, as does the
 full ECI charset family. Mode selection uses the ordinary chooser.
+
+When `characterSet` is null, ASCII text is written without an ECI, and text with
+any other character is written as UTF-8 with an ECI, so nothing is lost. A name
+that KiteQR does not support throws `IllegalArgumentException`. The classes
+below `Qr` keep ZXing's behaviour: without `EncodeHintType.CHARACTER_SET`, the
+QR encoder writes ISO-8859-1 and puts `?` for every character it lacks.
 
 ## Beyond the four parameters
 

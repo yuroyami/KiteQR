@@ -93,7 +93,7 @@ up with two margins.
 val matrix = Qr.encode(
     contents = "https://example.com",
     ecLevel = ErrorCorrectionLevel.Q,   // L < M < Q < H redundancy
-    characterSet = "Shift_JIS",         // forces an ECI; null to let the encoder decide
+    characterSet = "Shift_JIS",         // forces an ECI; null writes non-ASCII text as UTF-8
     version = null,                     // pin 1..40, or null to auto-size
 )
 ```
@@ -246,8 +246,8 @@ That is 22 targets for `kiteqr` and 7 for `kiteqr-compose`. Neither builds
 ### The detector has never been tested on a photograph
 
 The detection code has only ever been tested on images this library rendered
-itself, never on photos. There are 22 tests over about 43,800 lines of code.
-Every decode test encodes a matrix, renders it, and reads it back. That input is
+itself, never on photos. There are 46 tests over about 43,700 lines of code.
+Every image test encodes a matrix, renders it, and reads it back. That input is
 pixel-perfect, axis-aligned and evenly lit.
 
 So `FinderPatternFinder`, `AlignmentPatternFinder`, `WhiteRectangleDetector`,

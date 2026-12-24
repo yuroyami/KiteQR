@@ -81,7 +81,7 @@ object StringUtils {
       ((bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) ||
         (bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()))
     ) {
-      return KiteCharsets.forName("UTF-16") ?: KiteCharsets.UTF_16BE
+      return KiteCharsets.UTF_16
     }
 
     // For now, merely tries to distinguish ISO-8859-1, UTF-8 and Shift_JIS,

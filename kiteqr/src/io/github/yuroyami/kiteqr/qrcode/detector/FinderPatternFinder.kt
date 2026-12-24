@@ -55,7 +55,15 @@ open class FinderPatternFinder(
     return possibleCenters
   }
 
-  internal fun find(hints: Map<DecodeHintType, Any?>?): FinderPatternInfo {
+  /** True if the last [find] ended before the last row because three patterns were confirmed. */
+  internal var stoppedEarly = false
+    private set
+
+  /**
+   * @param fullScan look at all rows, even after three finder patterns were confirmed. A pattern inside the
+   *   data can look like a finder pattern, and then the real third one is further down.
+   */
+  internal fun find(hints: Map<DecodeHintType, Any?>?, fullScan: Boolean = false): FinderPatternInfo {
     val tryHarder = hints != null && hints.containsKey(DecodeHintType.TRY_HARDER)
     val maxI = image.getHeight()
     val maxJ = image.getWidth()
@@ -96,7 +104,7 @@ open class FinderPatternFinder(
                   // expensive and didn't improve performance.
                   iSkip = 2
                   if (hasSkipped) {
-                    done = haveMultiplyConfirmedCenters()
+                    done = !fullScan && haveMultiplyConfirmedCenters()
                   } else {
                     val rowSkip = findRowSkip()
                     if (rowSkip > stateCount[2]) {
@@ -140,13 +148,14 @@ open class FinderPatternFinder(
           iSkip = stateCount[0]
           if (hasSkipped) {
             // Found a third one
-            done = haveMultiplyConfirmedCenters()
+            done = !fullScan && haveMultiplyConfirmedCenters()
           }
         }
       }
       i += iSkip
     }
 
+    stoppedEarly = done && i < maxI
     val patternInfo = selectBestPatterns()
     @Suppress("UNCHECKED_CAST")
     ResultPoint.orderBestPatterns(patternInfo as Array<ResultPoint>)

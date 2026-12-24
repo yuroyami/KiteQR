@@ -19,6 +19,7 @@ package io.github.yuroyami.kiteqr.multi
 
 import io.github.yuroyami.kiteqr.BinaryBitmap
 import io.github.yuroyami.kiteqr.DecodeHintType
+import io.github.yuroyami.kiteqr.ReaderException
 import io.github.yuroyami.kiteqr.Result
 
 /**
@@ -28,7 +29,9 @@ import io.github.yuroyami.kiteqr.Result
  */
 interface MultipleBarcodeReader {
 
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decodeMultiple(image: BinaryBitmap): Array<Result>
 
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result>
 }

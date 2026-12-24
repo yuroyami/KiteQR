@@ -40,7 +40,9 @@ object Qr {
      *   written as UTF-8 with an ECI, so that no character is lost and readers need not guess.
      * @param version pins the QR version (1..40); omit to auto-size.
      * @throws IllegalArgumentException if [contents] is empty or [characterSet] is not supported.
+     * @throws WriterException if [contents] is too long.
      */
+    @Throws(WriterException::class, IllegalArgumentException::class)
     fun encode(
         contents: String,
         ecLevel: ErrorCorrectionLevel = ErrorCorrectionLevel.M,
@@ -78,8 +80,10 @@ object Qr {
      * [RGBLuminanceSource] for a still image, [PlanarYUVLuminanceSource] for a
      * camera frame), using the hybrid binarizer.
      *
-     * @throws NotFoundException if no QR code is found.
+     * @throws ReaderException if no QR code could be read: [NotFoundException] if none was found,
+     *   [ChecksumException] or [FormatException] if one was found but is damaged.
      */
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decode(
         source: LuminanceSource,
         tryHarder: Boolean = true,
@@ -87,6 +91,15 @@ object Qr {
         val bitmap = BinaryBitmap(HybridBinarizer(source))
         val hints: Map<DecodeHintType, Any?>? =
             if (tryHarder) mapOf(DecodeHintType.TRY_HARDER to true) else null
-        return QRCodeReader().decode(bitmap, hints)
+        try {
+            return QRCodeReader().decode(bitmap, hints)
+        } catch (e: ReaderException) {
+            // The detector now and then misjudges the grid of a clean, unrotated image. That one needs no detector.
+            try {
+                return QRCodeReader().decode(bitmap, mapOf(DecodeHintType.PURE_BARCODE to true))
+            } catch (ignored: ReaderException) {
+                throw e
+            }
+        }
     }
 }

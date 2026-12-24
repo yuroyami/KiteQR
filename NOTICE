@@ -27,6 +27,21 @@ translation of upstream code; it is a from-scratch replacement for
 java.nio.charset, which common Kotlin does not provide. See below.
 
 --------------------------------------------------------------------------------
+NOTICES FOR BARCODE4J
+--------------------------------------------------------------------------------
+
+ZXing's Data Matrix and PDF417 encoders, which KiteQR ports, contain code from
+Barcode4J. This is the notice from ZXing's NOTICE file:
+
+Barcode4J
+Copyright 2002-2010 Jeremias Märki
+Copyright 2005-2006 Dietmar Bürkle
+
+Portions of this software were contributed under section 5 of the
+Apache License. Contributors are listed under:
+http://barcode4j.sourceforge.net/contributors.html
+
+--------------------------------------------------------------------------------
 CHARACTER-SET TABLES
 --------------------------------------------------------------------------------
 

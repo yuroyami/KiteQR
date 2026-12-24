@@ -7,8 +7,9 @@ needs its own imports. All of it is common code, with no platform, no UI
 framework and no rasterizer.
 
 `MultiFormatWriter` and `QRCodeWriter`, unlike `Qr.encode`, return a matrix that
-is already scaled and already has a margin. Pass `quietZone = 0` when rendering
-one of those, or you get two margins.
+is already scaled. For QR, PDF417 and the 1D formats it already has a margin:
+pass `quietZone = 0`, or you get two. For Data Matrix and Aztec it has none, so
+those need a quiet zone. See [Margins and sizes](generating.md#margins-and-sizes).
 
 ## SVG (vector)
 
@@ -46,6 +47,6 @@ them to a file, a `data:` URL, or a network response.
 
 ## Drawing on screen
 
-To draw onto a Compose surface, add `kiteqr-compose`. It gives you seam-free run
-merging, `ImageBitmap` output, and the `QrCode` composable. See
+To draw onto a Compose surface, add `kiteqr-compose`. It gives you seam-free
+drawing, `ImageBitmap` output, and the `QrCode` composable. See
 [Compose binding](compose.md).

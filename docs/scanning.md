@@ -19,7 +19,9 @@ println(result.getText())
 ```
 
 `Qr.decode` wraps the source in a `HybridBinarizer` and runs the QR reader with
-`TRY_HARDER`. It throws `NotFoundException` if nothing is found.
+`TRY_HARDER`. Catch `ReaderException`, the parent of everything it throws:
+`NotFoundException` if nothing is found, `ChecksumException` or `FormatException`
+if a code is found but too damaged to read.
 
 ## Other barcode formats
 

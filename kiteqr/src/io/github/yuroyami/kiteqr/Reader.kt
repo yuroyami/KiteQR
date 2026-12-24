@@ -38,6 +38,7 @@ interface Reader {
      * @throws ChecksumException if a potential barcode is found but does not pass its checksum
      * @throws FormatException if a potential barcode is found but format is invalid
      */
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decode(image: BinaryBitmap): Result
 
     /**
@@ -54,6 +55,7 @@ interface Reader {
      * @throws ChecksumException if a potential barcode is found but does not pass its checksum
      * @throws FormatException if a potential barcode is found but format is invalid
      */
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result
 
     /**

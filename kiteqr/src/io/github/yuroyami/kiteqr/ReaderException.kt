@@ -22,8 +22,10 @@ package io.github.yuroyami.kiteqr
  * This includes, but is not limited to, failing checksums / error correction algorithms, being
  * unable to locate finder timing patterns, and so on.
  *
+ * ZXing's class is a checked exception. This one is not, because Java could not catch it otherwise.
+ *
  */
-abstract class ReaderException : Exception {
+abstract class ReaderException : RuntimeException {
 
     protected constructor() : super()
 

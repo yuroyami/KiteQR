@@ -39,7 +39,7 @@ settings:
   jvm:
     jdk:
       version: 25
-    release: 21
+    release: 11
   android:
     namespace: io.github.yuroyami.kiteqr.compose
     compileSdk:

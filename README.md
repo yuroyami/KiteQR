@@ -68,6 +68,8 @@ dependencies:
 The core's only dependency is `kotlin-stdlib`. The same artifact works in a
 plain Android or JVM project. You do not have to be using Kotlin Multiplatform.
 
+On the JVM, 0.1.0 needs Java 21 or newer. From the next release on it is Java 11.
+
 ## Two API shapes
 
 KiteQR has two API shapes over the same engine, and they do not look alike.
@@ -79,11 +81,14 @@ of named parameters.
 
 The two shapes also disagree about what a `BitMatrix` holds. `Qr.encode` returns
 a tight matrix: one cell per module, no quiet zone, no scaling.
-`MultiFormatWriter.encode` returns a matrix already scaled to the width and
-height you asked for, and that matrix already has a margin. The type is the
+`MultiFormatWriter.encode` returns a matrix already scaled towards the width and
+height you asked for (a PDF417 matrix can have another size). The type is the
 same, but the contract is not. The render extensions below expect the tight
-form. Pass `quietZone = 0` when you render a writer's output, or the image ends
-up with two margins.
+form. The writers for QR, PDF417 and the 1D formats add a margin, so pass
+`quietZone = 0` when you render their output, or the image ends up with two
+margins. The writers for Data Matrix and Aztec add none, and the default margin
+of UPC-E is too narrow for some readers. Give those a quiet zone of their own
+(see [Generating codes](docs/generating.md)).
 
 ## What it does
 
@@ -137,8 +142,9 @@ println("${result.getBarcodeFormat()}: ${result.getText()}")
 ARGB, `GrayscaleLuminanceSource` for raw luminance bytes,
 `PlanarYUVLuminanceSource` for camera frames, and `InvertedLuminanceSource`.
 `LuminanceSource` is an abstract class, so subclass it for anything else.
-`Qr.decode` is the shorthand for the QR-only case. It throws `NotFoundException`
-when it finds nothing.
+`Qr.decode` is the shorthand for the QR-only case. Catch `ReaderException`: it
+throws `NotFoundException` when it finds nothing, and `ChecksumException` or
+`FormatException` when it finds a code that is too damaged to read.
 
 `ResultParser.parseResult(result)` turns the decoded string into a typed
 `ParsedResult`: URL, Wi-Fi, vCard, geo, calendar, email, SMS and the rest.
@@ -173,10 +179,12 @@ QrCode(matrix, modifier = Modifier.size(240.dp), dark = Color.Black, light = Col
 ```
 
 Those five parameters are the whole composable. It fills the modifier's bounds
-and stays square and centered. It merges adjacent dark modules into horizontal
-runs, so there are no anti-aliasing seams.
+and stays square and centered. It draws all dark modules as one path, so there
+are no anti-aliasing seams between them.
 
 ### Pixels from KiteCanvas
+
+> Not in 0.1.0. These functions are on `main` and come with the next release.
 
 `kiteqr-compose` also hands pixels to and from KiteCanvas, the Kite library for pixel
 buffers. `BitMatrix.toPixelBuffer` draws a code into a `PixelBuffer` of straight ARGB
@@ -246,7 +254,7 @@ That is 22 targets for `kiteqr` and 7 for `kiteqr-compose`. Neither builds
 ### The detector has never been tested on a photograph
 
 The detection code has only ever been tested on images this library rendered
-itself, never on photos. There are 46 tests over about 43,700 lines of code.
+itself, never on photos. There are 88 tests over about 46,500 lines of code.
 Every image test encodes a matrix, renders it, and reads it back. That input is
 pixel-perfect, axis-aligned and evenly lit.
 

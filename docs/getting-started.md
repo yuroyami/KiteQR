@@ -16,6 +16,7 @@ kotlin {
 
 The core has a single transitive dependency, `kotlin-stdlib`. It also works in a
 plain Android or JVM project. Add it to your normal `dependencies { }` block.
+On the JVM, 0.1.0 needs Java 21 or newer, and later versions need Java 11.
 
 ## Generate a QR code
 

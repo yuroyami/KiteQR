@@ -12,7 +12,7 @@ check both columns.
 | Target | `:kiteqr` | `:kiteqr-compose` |
 |---|---|---|
 | `androidTarget` | minSdk 21 | minSdk 24 |
-| `jvm` | yes | yes |
+| `jvm` | Java 11 (0.1.0: Java 21) | Java 11 (0.1.0: Java 21) |
 | `iosArm64`, `iosSimulatorArm64` | yes | yes |
 | `iosX64` | yes | no |
 | `macosArm64` | yes | yes |

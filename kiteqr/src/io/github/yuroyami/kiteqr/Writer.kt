@@ -35,6 +35,7 @@ interface Writer {
      * @return [BitMatrix] representing encoded barcode image
      * @throws WriterException if contents cannot be encoded legally in a format
      */
+    @Throws(WriterException::class, IllegalArgumentException::class)
     fun encode(contents: String, format: BarcodeFormat, width: Int, height: Int): BitMatrix
 
     /**
@@ -46,6 +47,7 @@ interface Writer {
      * @return [BitMatrix] representing encoded barcode image
      * @throws WriterException if contents cannot be encoded legally in a format
      */
+    @Throws(WriterException::class, IllegalArgumentException::class)
     fun encode(
         contents: String,
         format: BarcodeFormat,

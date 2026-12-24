@@ -24,7 +24,8 @@ full ECI charset family. Mode selection uses the ordinary chooser.
 When `characterSet` is null, ASCII text is written without an ECI, and text with
 any other character is written as UTF-8 with an ECI, so nothing is lost. A name
 that KiteQR does not support throws `IllegalArgumentException`. The classes
-below `Qr` keep ZXing's behaviour: without `EncodeHintType.CHARACTER_SET`, the
+below `Qr` also throw it for such a name in `EncodeHintType.CHARACTER_SET`, but
+otherwise keep ZXing's behaviour: without `EncodeHintType.CHARACTER_SET`, the
 QR encoder writes ISO-8859-1 and puts `?` for every character it lacks.
 
 ## Beyond the four parameters
@@ -61,9 +62,9 @@ val matrix = QRCodeWriter().encode(
 ```
 
 Note the difference in contract. `Qr.encode` gives you a tight matrix.
-`QRCodeWriter` and `MultiFormatWriter` give you one already scaled to the
-requested width and height, with a margin. Do not pass a scaled matrix to
-`toSvg()` / `toPng()` without setting `quietZone = 0`, or you get two margins.
+`QRCodeWriter` gives you one already scaled to the requested width and height,
+with a margin. Do not pass that to `toSvg()` / `toPng()` without setting
+`quietZone = 0`, or you get two margins.
 
 ## Other barcode formats
 
@@ -77,6 +78,23 @@ import io.github.yuroyami.kiteqr.MultiFormatWriter
 val ean = MultiFormatWriter().encode("9780201379624", BarcodeFormat.EAN_13, 480, 120)
 val dm  = MultiFormatWriter().encode("payload", BarcodeFormat.DATA_MATRIX, 240, 240)
 ```
+
+### Margins and sizes
+
+Every code needs an empty border, the quiet zone. Not every writer adds one:
+
+| Writer | Margin in the matrix |
+|---|---|
+| QR, PDF417, 1D | yes, set it with `EncodeHintType.MARGIN` |
+| UPC-E | about 4 modules a side by default, too narrow for some readers, KiteQR's included. Pass `MARGIN to 18`. |
+| Data Matrix, Aztec | none. Only what is left over when the code is centred, which can be 0 pixels. |
+
+So render a QR, PDF417 or 1D matrix with `quietZone = 0`, and a Data Matrix or
+Aztec matrix with a quiet zone of at least one module. `quietZone` counts matrix
+cells there, so one module of 10 pixels needs `quietZone = 10`.
+
+A PDF417 matrix does not always have the size you ask for: it is the code at the
+largest whole scale that the size suggests, and it can be smaller or larger.
 
 Per-format options go in the hints map (`EncodeHintType.MARGIN`,
 `ERROR_CORRECTION`, `CHARACTER_SET`, and the format-specific ones).

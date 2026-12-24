@@ -22,7 +22,7 @@ package io.github.yuroyami.kiteqr
  * the Writer framework.
  *
  */
-class WriterException : Exception {
+class WriterException : RuntimeException {
 
     constructor() : super()
 

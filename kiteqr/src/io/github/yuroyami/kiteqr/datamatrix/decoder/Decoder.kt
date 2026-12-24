@@ -63,8 +63,22 @@ class Decoder {
 
         // Read codewords
         val codewords = parser.readCodewords()
+        return try {
+            // ISO/IEC 16022:2024 layout: error correction codewords start at block 1
+            decodeCodewords(codewords, version, false)
+        } catch (e: ChecksumException) {
+            if (version.getVersionNumber() != 24) {
+                throw e
+            }
+            // 144x144 symbols from some encoders use the legacy rotated layout, where
+            // error correction codewords start at block 9; retry with that layout
+            decodeCodewords(codewords, version, true)
+        }
+    }
+
+    private fun decodeCodewords(codewords: ByteArray, version: Version, rotateECBlocks: Boolean): DecoderResult {
         // Separate into data blocks
-        val dataBlocks = DataBlock.getDataBlocks(codewords, version)
+        val dataBlocks = DataBlock.getDataBlocks(codewords, version, rotateECBlocks)
 
         // Count total number of data bytes
         var totalBytes = 0

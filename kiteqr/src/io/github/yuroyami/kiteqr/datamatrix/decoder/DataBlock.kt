@@ -44,10 +44,17 @@ class DataBlock private constructor(
          *
          * @param rawCodewords bytes as read directly from the Data Matrix Code
          * @param version version of the Data Matrix Code
+         * @param rotateECBlocks for the 144x144 version only: if true, de-interleave the error correction
+         *        codewords in the legacy rotated order (starting at block 9) used by some encoders; if false,
+         *        use the ISO/IEC 16022:2024 order (starting at block 1)
          * @return DataBlocks containing original bytes, "de-interleaved" from representation in the
          *         Data Matrix Code
          */
-        fun getDataBlocks(rawCodewords: ByteArray, version: Version): Array<DataBlock> {
+        fun getDataBlocks(
+            rawCodewords: ByteArray,
+            version: Version,
+            rotateECBlocks: Boolean = false,
+        ): Array<DataBlock> {
             // Figure out the number and size of data blocks used by this version
             val ecBlocks = version.getECBlocks()
 
@@ -97,7 +104,7 @@ class DataBlock private constructor(
             val max = result[0].codewords.size
             for (i in longerBlocksNumDataCodewords until max) {
                 for (j in 0 until numResultBlocks) {
-                    val jOffset = if (specialVersion) (j + 8) % numResultBlocks else j
+                    val jOffset = if (specialVersion && rotateECBlocks) (j + 8) % numResultBlocks else j
                     val iOffset = if (specialVersion && jOffset > 7) i - 1 else i
                     result[jOffset].codewords[iOffset] = rawCodewords[rawCodewordsOffset++]
                 }

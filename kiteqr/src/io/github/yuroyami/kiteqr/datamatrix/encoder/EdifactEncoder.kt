@@ -65,14 +65,16 @@ internal class EdifactEncoder : Encoder {
                     //Only an unlatch at the end
                     context.updateSymbolInfo()
                     var available = context.getSymbolInfo()!!.getDataCapacity() - context.getCodewordCount()
-                    val remaining = context.getRemainingCharacters()
+                    val remainingCodewords = getRemainingAsciiCodewordCount(context)
                     // The following two lines are a hack inspired by the 'fix' from https://sourceforge.net/p/barcode4j/svn/221/
-                    if (remaining > available) {
-                        context.updateSymbolInfo(context.getCodewordCount() + 1)
-                        available = context.getSymbolInfo()!!.getDataCapacity() - context.getCodewordCount()
-                    }
-                    if (remaining <= available && available <= 2) {
-                        return //No unlatch
+                    if (remainingCodewords <= 2) {
+                        if (remainingCodewords > available) {
+                            context.updateSymbolInfo(context.getCodewordCount() + remainingCodewords)
+                            available = context.getSymbolInfo()!!.getDataCapacity() - context.getCodewordCount()
+                        }
+                        if (remainingCodewords <= available && available <= 2) {
+                            return //No unlatch
+                        }
                     }
                 }
 
@@ -103,6 +105,24 @@ internal class EdifactEncoder : Encoder {
             } finally {
                 context.signalEncoderChange(HighLevelEncoder.ASCII_ENCODATION)
             }
+        }
+
+        /** @return how many ASCII codewords the remaining characters need; does not count far beyond 2 */
+        private fun getRemainingAsciiCodewordCount(context: EncoderContext): Int {
+            val msg = context.getMessage()
+            val end = context.pos + context.getRemainingCharacters()
+            var codewords = 0
+            var i = context.pos
+            while (i < end && codewords <= 2) {
+                if (i + 1 < end && HighLevelEncoder.isDigit(msg[i]) && HighLevelEncoder.isDigit(msg[i + 1])) {
+                    codewords++
+                    i += 2
+                } else {
+                    codewords += if (HighLevelEncoder.isExtendedASCII(msg[i])) 2 else 1
+                    i++
+                }
+            }
+            return codewords
         }
 
         private fun encodeChar(c: Char, sb: StringBuilder) {

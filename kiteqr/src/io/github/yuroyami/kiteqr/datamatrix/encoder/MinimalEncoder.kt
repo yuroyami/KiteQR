@@ -201,13 +201,16 @@ object MinimalEncoder {
 
     fun addEdges(input: Input, edges: Array<Array<Edge?>>, from: Int, previous: Edge?) {
 
+        val afterFullEDF = previous != null && previous.getEndMode() == Mode.EDF
         if (input.isECI(from)) {
-            addEdge(edges, Edge(input, Mode.ASCII, from, 1, previous))
+            if (!afterFullEDF) { //an ECI is encoded in ASCII, which a full EDF edge cannot unlatch to
+                addEdge(edges, Edge(input, Mode.ASCII, from, 1, previous))
+            }
             return
         }
 
         val ch = input.charAt(from)
-        if (previous == null || previous.getEndMode() != Mode.EDF) { //not possible to unlatch a full EDF edge to something
+        if (!afterFullEDF) { //not possible to unlatch a full EDF edge to something
             //else
             if (HighLevelEncoder.isDigit(ch) && input.haveNCharacters(from, 2) &&
                 HighLevelEncoder.isDigit(input.charAt(from + 1))
@@ -287,8 +290,11 @@ object MinimalEncoder {
         for (j in 0 until 6) {
             if (edges[inputLength][j] != null) {
                 val edge = edges[inputLength][j]!!
-                val size = if (j in 1..3) edge.cachedTotalSize + 1 else edge.cachedTotalSize //C40, TEXT and X12 need an
+                var size = if (j in 1..3) edge.cachedTotalSize + 1 else edge.cachedTotalSize //C40, TEXT and X12 need an
                 // extra unlatch at the end
+                if (j == Mode.EDF.ordinal && needsEDFUnlatch(edge, size)) {
+                    size++
+                }
                 if (size < minimalSize) {
                     minimalSize = size
                     minimalJ = j
@@ -300,6 +306,15 @@ object MinimalEncoder {
             throw IllegalStateException("Failed to encode \"$input\"")
         }
         return Result(edges[inputLength][minimalJ]!!)
+    }
+
+    /**
+     * An encoding that ends with a full EDIFACT triple is still in EDIFACT mode. If at least three codewords of the
+     * symbol remain unused, the unlatch character must follow, or the padding would be read as EDIFACT data. With one
+     * or two codewords left the decoder returns to ASCII on its own (see 5.2.8.2 EDIFACT encodation rules).
+     */
+    private fun needsEDFUnlatch(solution: Edge, size: Int): Boolean {
+        return solution.getEndMode() == Mode.EDF && solution.getCodewordsRemaining(size) >= 3
     }
 
     class Edge(
@@ -314,7 +329,7 @@ object MinimalEncoder {
         init {
             // assert fromPosition + characterLength <= input.length()
 
-            var size = if (previous != null) previous.cachedTotalSize else 0
+            var size = if (previous != null) previous.cachedTotalSize else input.getPrefixLength()
 
             val previousMode = getPreviousMode()
 
@@ -446,6 +461,15 @@ object MinimalEncoder {
         }
 
 
+        private fun isPlainDigit(pos: Int): Boolean {
+            return !input.isECI(pos) && !input.isFNC1(pos) && HighLevelEncoder.isDigit(input.charAt(pos))
+        }
+
+        private fun isSingleCodewordASCII(pos: Int): Boolean {
+            return !input.isECI(pos) &&
+                (input.isFNC1(pos) || !isExtendedASCII(input.charAt(pos), input.getFNC1Character()))
+        }
+
         /** Peeks ahead and returns 1 if the postfix consists of exactly two digits, 2 if the postfix consists of exactly
          *  two consecutive digits and a non extended character or of 4 digits.
          *  Returns 0 in any other case
@@ -457,40 +481,27 @@ object MinimalEncoder {
                 return 0
             }
             if (length - from == 1) {
-                if (isExtendedASCII(input.charAt(from), input.getFNC1Character())) {
-                    return 0
-                }
-                return 1
+                return if (isSingleCodewordASCII(from)) 1 else 0
             }
             if (length - from == 2) {
-                if (isExtendedASCII(input.charAt(from), input.getFNC1Character()) || isExtendedASCII(
-                        input.charAt(from + 1),
-                        input.getFNC1Character()
-                    )
-                ) {
+                if (!isSingleCodewordASCII(from) || !isSingleCodewordASCII(from + 1)) {
                     return 0
                 }
-                if (HighLevelEncoder.isDigit(input.charAt(from)) && HighLevelEncoder.isDigit(input.charAt(from + 1))) {
+                if (isPlainDigit(from) && isPlainDigit(from + 1)) {
                     return 1
                 }
                 return 2
             }
             if (length - from == 3) {
-                if (HighLevelEncoder.isDigit(input.charAt(from)) && HighLevelEncoder.isDigit(input.charAt(from + 1))
-                    && !isExtendedASCII(input.charAt(from + 2), input.getFNC1Character())
-                ) {
+                if (isPlainDigit(from) && isPlainDigit(from + 1) && isSingleCodewordASCII(from + 2)) {
                     return 2
                 }
-                if (HighLevelEncoder.isDigit(input.charAt(from + 1)) && HighLevelEncoder.isDigit(input.charAt(from + 2))
-                    && !isExtendedASCII(input.charAt(from), input.getFNC1Character())
-                ) {
+                if (isPlainDigit(from + 1) && isPlainDigit(from + 2) && isSingleCodewordASCII(from)) {
                     return 2
                 }
                 return 0
             }
-            if (HighLevelEncoder.isDigit(input.charAt(from)) && HighLevelEncoder.isDigit(input.charAt(from + 1))
-                && HighLevelEncoder.isDigit(input.charAt(from + 2)) && HighLevelEncoder.isDigit(input.charAt(from + 3))
-            ) {
+            if (isPlainDigit(from) && isPlainDigit(from + 1) && isPlainDigit(from + 2) && isPlainDigit(from + 3)) {
                 return 2
             }
             return 0
@@ -553,11 +564,11 @@ object MinimalEncoder {
             for (i in 0 until characterLength) {
                 val ci = input.charAt(fromPosition + i)
                 if (c40 && HighLevelEncoder.isNativeC40(ci) || !c40 && HighLevelEncoder.isNativeText(ci)) {
-                    c40Values.add(getC40Value(c40, 0, ci, fnc1).toByte())
+                    c40Values.add(getC40Value(c40, ci, fnc1).toByte())
                 } else if (!isExtendedASCII(ci, fnc1)) {
                     val shiftValue = getShiftValue(ci, c40, fnc1)
                     c40Values.add(shiftValue.toByte()) //Shift[123]
-                    c40Values.add(getC40Value(c40, shiftValue, ci, fnc1).toByte())
+                    c40Values.add(getC40Value(c40, ci, fnc1).toByte())
                 } else {
                     val asciiValue = ((ci.code and 0xff) - 128).toChar()
                     if (c40 && HighLevelEncoder.isNativeC40(asciiValue) ||
@@ -565,13 +576,13 @@ object MinimalEncoder {
                     ) {
                         c40Values.add(1.toByte()) //Shift 2
                         c40Values.add(30.toByte()) //Upper Shift
-                        c40Values.add(getC40Value(c40, 0, asciiValue, fnc1).toByte())
+                        c40Values.add(getC40Value(c40, asciiValue, fnc1).toByte())
                     } else {
                         c40Values.add(1.toByte()) //Shift 2
                         c40Values.add(30.toByte()) //Upper Shift
                         val shiftValue = getShiftValue(asciiValue, c40, fnc1)
                         c40Values.add(shiftValue.toByte()) // Shift[123]
-                        c40Values.add(getC40Value(c40, shiftValue, asciiValue, fnc1).toByte())
+                        c40Values.add(getC40Value(c40, asciiValue, fnc1).toByte())
                     }
                 }
             }
@@ -719,6 +730,9 @@ object MinimalEncoder {
             }
 
             fun getShiftValue(c: Char, c40: Boolean, fnc1: Int): Int {
+                if (c.code == fnc1) {
+                    return 1 //FNC1 is in the Shift 2 set, even when its character (usually GS) is a control character
+                }
                 return if (c40 && isInC40Shift1Set(c) ||
                     !c40 && isInTextShift1Set(c)
                 ) 0
@@ -728,10 +742,9 @@ object MinimalEncoder {
                 else 2
             }
 
-            private fun getC40Value(c40: Boolean, setIndex: Int, c: Char, fnc1: Int): Int {
+            private fun getC40Value(c40: Boolean, c: Char, fnc1: Int): Int {
                 if (c.code == fnc1) {
-                    // assert setIndex == 2
-                    return 27
+                    return 27 //FNC1 in the Shift 2 set
                 }
                 return if (c40) {
                     if (c.code <= 31) c.code
@@ -744,9 +757,7 @@ object MinimalEncoder {
                     else if (c.code <= 127) c.code - 96
                     else c.code
                 } else {
-                    if (c.code == 0) 0
-                    else if (setIndex == 0 && c.code <= 3) c.code - 1 //is this a bug in the spec?
-                    else if (setIndex == 1 && c.code <= 31) c.code
+                    if (c.code <= 31) c.code
                     else if (c.code == 32) 3
                     else if (c.code in 33..47) c.code - 33
                     else if (c.code in 48..57) c.code - 44
@@ -808,11 +819,14 @@ object MinimalEncoder {
                 size += prepend(Edge.getBytes(237), bytesAL)
             }
 
-            if (input.getFNC1Character() > 0) {
+            if (input.hasFNC1Prefix()) {
                 size += prepend(Edge.getBytes(232), bytesAL)
             }
             for (i in 0 until randomizePostfixLength.size) {
                 applyRandomPattern(bytesAL, bytesAL.size - randomizePostfixLength[i], randomizeLengths[i])
+            }
+            if (needsEDFUnlatch(solution, bytesAL.size)) {
+                bytesAL.add((0x1f shl 2).toByte()) // unlatch character followed by two zero bits
             }
             //add padding
             val capacity = solution.getMinSymbolSize(bytesAL.size)
@@ -870,6 +884,16 @@ object MinimalEncoder {
 
         fun getMacroId(): Int {
             return macroId
+        }
+
+        /** Returns the number of codewords written ahead of the data: a macro and/or a leading FNC1. */
+        internal fun getPrefixLength(): Int {
+            return (if (macroId == 5 || macroId == 6) 1 else 0) + (if (hasFNC1Prefix()) 1 else 0)
+        }
+
+        /** Whether a FNC1 codeword is written ahead of the data, which makes this a GS1 symbol. */
+        internal fun hasFNC1Prefix(): Boolean {
+            return getFNC1Character() > 0
         }
 
         fun getShapeHint(): SymbolShapeHint {

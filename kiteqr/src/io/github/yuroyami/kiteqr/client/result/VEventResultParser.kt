@@ -33,25 +33,31 @@ class VEventResultParser : ResultParser() {
             return null
         }
 
-        val summary = matchSingleVCardPrefixedField("SUMMARY", rawText)
-        val start = matchSingleVCardPrefixedField("DTSTART", rawText)
+        // Only the event itself. A VTIMEZONE before it has its own DTSTART, and a VALARM in it its own DESCRIPTION.
+        val vEventEnd = rawText.indexOf("END:VEVENT", vEventStart)
+        val eventText = stripAlarms(
+            if (vEventEnd < 0) rawText.substring(vEventStart) else rawText.substring(vEventStart, vEventEnd)
+        )
+
+        val summary = matchSingleVCardPrefixedField("SUMMARY", eventText)
+        val start = matchSingleVCardPrefixedField("DTSTART", eventText)
         if (start == null) {
             return null
         }
-        val end = matchSingleVCardPrefixedField("DTEND", rawText)
-        val duration = matchSingleVCardPrefixedField("DURATION", rawText)
-        val location = matchSingleVCardPrefixedField("LOCATION", rawText)
-        val organizer = stripMailto(matchSingleVCardPrefixedField("ORGANIZER", rawText))
+        val end = matchSingleVCardPrefixedField("DTEND", eventText)
+        val duration = matchSingleVCardPrefixedField("DURATION", eventText)
+        val location = matchSingleVCardPrefixedField("LOCATION", eventText)
+        val organizer = stripMailto(matchSingleVCardPrefixedField("ORGANIZER", eventText))
 
-        val attendees = matchVCardPrefixedField("ATTENDEE", rawText)
+        val attendees = matchVCardPrefixedField("ATTENDEE", eventText)
         if (attendees != null) {
             for (i in attendees.indices) {
                 attendees[i] = stripMailto(attendees[i])
             }
         }
-        val description = matchSingleVCardPrefixedField("DESCRIPTION", rawText)
+        val description = matchSingleVCardPrefixedField("DESCRIPTION", eventText)
 
-        val geoString = matchSingleVCardPrefixedField("GEO", rawText)
+        val geoString = matchSingleVCardPrefixedField("GEO", eventText)
         val latitude: Double
         val longitude: Double
         if (geoString == null) {
@@ -105,6 +111,22 @@ class VEventResultParser : ResultParser() {
                 result[i] = values[i][0]
             }
             return result
+        }
+
+        private fun stripAlarms(text: String): String {
+            val result = StringBuilder(text.length)
+            var pos = 0
+            var alarmStart = text.indexOf("BEGIN:VALARM")
+            while (alarmStart >= 0) {
+                result.append(text, pos, alarmStart)
+                val alarmEnd = text.indexOf("END:VALARM", alarmStart)
+                if (alarmEnd < 0) {
+                    return result.toString()
+                }
+                pos = alarmEnd + "END:VALARM".length
+                alarmStart = text.indexOf("BEGIN:VALARM", pos)
+            }
+            return result.append(text, pos, text.length).toString()
         }
 
         private fun stripMailto(s: String?): String? {

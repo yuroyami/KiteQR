@@ -36,7 +36,8 @@ class EmailAddressResultParser : ResultParser() {
                 hostEmail = hostEmail.substring(0, queryStart)
             }
             try {
-                hostEmail = urlDecode(hostEmail)
+                // A '+' in a mailto address is a plus sign, not an encoded space (RFC 6068)
+                hostEmail = urlDecode(hostEmail.replace("+", "%2B"))
             } catch (iae: IllegalArgumentException) {
                 return null
             }
@@ -50,20 +51,23 @@ class EmailAddressResultParser : ResultParser() {
             var subject: String? = null
             var body: String? = null
             if (nameValues != null) {
+                // The same is true for the addresses in the query
+                val addressValues = parseNameValuePairs(rawText.replace("+", "%2B"))!!
                 if (tos == null) {
-                    val tosString = nameValues["to"]
+                    val tosString = addressValues["to"]
                     if (tosString != null) {
                         tos = splitComma(tosString)
                     }
                 }
-                val ccString = nameValues["cc"]
+                val ccString = addressValues["cc"]
                 if (ccString != null) {
                     ccs = splitComma(ccString)
                 }
-                val bccString = nameValues["bcc"]
+                val bccString = addressValues["bcc"]
                 if (bccString != null) {
                     bccs = splitComma(bccString)
                 }
+                // Subject and body keep the form rules: many generators write '+' for a space there
                 subject = nameValues["subject"]
                 body = nameValues["body"]
             }

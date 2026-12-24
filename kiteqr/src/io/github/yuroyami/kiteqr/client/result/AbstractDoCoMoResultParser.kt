@@ -30,7 +30,7 @@ internal abstract class AbstractDoCoMoResultParser : ResultParser() {
 
     companion object {
         fun matchDoCoMoPrefixedField(prefix: String, rawText: String): Array<String?>? {
-            return matchPrefixedField(prefix, rawText, ';', true)
+            return matchPrefixedField(prefix, stripScheme(rawText), ';', true)
         }
 
         fun matchSingleDoCoMoPrefixedField(
@@ -38,7 +38,12 @@ internal abstract class AbstractDoCoMoResultParser : ResultParser() {
             rawText: String,
             trim: Boolean
         ): String? {
-            return matchSinglePrefixedField(prefix, rawText, ';', trim)
+            return matchSinglePrefixedField(prefix, stripScheme(rawText), ';', trim)
+        }
+
+        /** Drops the leading "MECARD:", "MATMSG:" etc. so that the first field starts at index 0. */
+        private fun stripScheme(rawText: String): String {
+            return rawText.substring(rawText.indexOf(':') + 1)
         }
     }
 

@@ -44,10 +44,6 @@ internal class EmailDoCoMoResultParser : AbstractDoCoMoResultParser() {
     }
 
     companion object {
-        private const val EMAIL_LOCAL = "[^:]+"
-        private const val EMAIL_DOMAIN = "([0-9a-zA-Z]+(-+[0-9a-zA-Z]+)*\\.)+[a-zA-Z]{2,}"
-        private val EMAIL = Regex("^$EMAIL_LOCAL@$EMAIL_DOMAIN$")
-
         /**
          * This implements only the most basic checking for an email address's validity -- that it contains
          * an '@' and contains no characters disallowed by RFC 2822. This is an overly lenient definition of
@@ -55,7 +51,42 @@ internal class EmailDoCoMoResultParser : AbstractDoCoMoResultParser() {
          * in a barcode, not "judge" it.
          */
         fun isBasicallyValidEmailAddress(email: String?): Boolean {
-            return email != null && EMAIL.matches(email)
+            if (email == null) {
+                return false
+            }
+            val at = email.lastIndexOf('@')
+            return at > 0 && email.lastIndexOf(':', at) < 0 && isBasicallyValidDomain(email, at + 1)
+        }
+
+        /**
+         * Labels of ASCII letters, digits and inner hyphens, separated by dots; the last one has two or more
+         * letters only. This is a loop because a regex recurses once per label, and a long text overflows the stack.
+         */
+        private fun isBasicallyValidDomain(email: String, start: Int): Boolean {
+            var labelStart = start
+            for (i in start until email.length) {
+                val c = email[i]
+                if (c == '.' || c == '-') {
+                    // A label is not empty, and has no hyphen at either end
+                    if (i == labelStart || (c == '.' && email[i - 1] == '-')) {
+                        return false
+                    }
+                    if (c == '.') {
+                        labelStart = i + 1
+                    }
+                } else if (!(c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9')) {
+                    return false
+                }
+            }
+            if (labelStart == start || email.length - labelStart < 2) {
+                return false
+            }
+            for (i in labelStart until email.length) {
+                if (!(email[i] in 'a'..'z' || email[i] in 'A'..'Z')) {
+                    return false
+                }
+            }
+            return true
         }
     }
 

@@ -47,7 +47,7 @@ class VINResultParser : ResultParser() {
                 rawText.substring(9, 17),
                 countryCode(wmi),
                 rawText.substring(3, 8),
-                modelYear(rawText[9]),
+                modelYear(rawText[9], rawText[6]),
                 rawText[10],
                 rawText.substring(11)
             )
@@ -110,6 +110,17 @@ class VINResultParser : ResultParser() {
                 return 'X'
             }
             throw IllegalArgumentException()
+        }
+
+        /**
+         * The letter in position 10 repeats every 30 years. Position 7 tells the two cycles apart (49 CFR 565.15):
+         * a digit stands for 1980 to 2009, a letter for 2010 to 2039.
+         */
+        private fun modelYear(c: Char, position7: Char): Int {
+            val year = modelYear(c)
+            // The rule is North American. The digits (2001 to 2009) stay as they are, because VINs from elsewhere
+            // can have a letter in position 7.
+            return if (position7 in 'A'..'Z' && year in 1984..2000) year + 30 else year
         }
 
         private fun modelYear(c: Char): Int {

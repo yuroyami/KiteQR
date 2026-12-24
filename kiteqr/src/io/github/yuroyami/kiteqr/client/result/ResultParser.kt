@@ -272,6 +272,11 @@ abstract class ResultParser {
                 if (i < 0) {
                     break
                 }
+                if (!isFieldStart(rawText, i, endChar)) {
+                    // The prefix is inside another field's value, like "P:" in "S:SHOP:2G"
+                    i++
+                    continue
+                }
                 i += prefix.length // Skip past this prefix we found to start
                 val start = i // Found the start of a match here
                 var more = true
@@ -305,6 +310,15 @@ abstract class ResultParser {
                 return null
             }
             return matches.toTypedArray()
+        }
+
+        /** A field starts the text, or follows an unescaped end character. White space between the two is tolerated. */
+        private fun isFieldStart(s: CharSequence, pos: Int, endChar: Char): Boolean {
+            var previous = pos - 1
+            while (previous >= 0 && s[previous] != endChar && s[previous].isWhitespace()) {
+                previous--
+            }
+            return previous < 0 || (s[previous] == endChar && countPrecedingBackslashes(s, previous) % 2 == 0)
         }
 
         private fun countPrecedingBackslashes(s: CharSequence, pos: Int): Int {

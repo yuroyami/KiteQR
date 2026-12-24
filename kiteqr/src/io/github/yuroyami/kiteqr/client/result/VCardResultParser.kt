@@ -106,10 +106,10 @@ class VCardResultParser : ResultParser() {
 
             while (i < max) {
 
-                // At start or after newline, match prefix, followed by optional metadata
+                // At start or after newline, match an optional group name ("item1."), the prefix, followed by optional metadata
                 // (led by ;) ultimately ending in colon
                 val fieldPattern = Regex(
-                    "(?:^|\n)$prefix(?:;([^:]*))?:",
+                    "(?:^|\n)(?:[A-Za-z0-9-]+\\.)?$prefix(?:;([^:]*))?:",
                     RegexOption.IGNORE_CASE
                 )
                 if (i > 0) {
@@ -193,11 +193,14 @@ class VCardResultParser : ResultParser() {
                         element = VCARD_ESCAPES.replace(element, "$1")
                     }
                     // Only handle VALUE=uri specially
-                    if ("uri" == valueType) {
+                    if ("uri".equals(valueType, ignoreCase = true)) {
                         // Don't actually support dereferencing URIs, but use scheme-specific part not URI
-                        // as value, to support tel: and mailto:
+                        // as value, to support tel:, mailto: and geo:. Web addresses and messenger IDs stay whole.
                         val ssp = uriSchemeSpecificPart(element)
-                        if (ssp != null) {
+                        if (ssp != null && !ssp.startsWith("/") &&
+                            !prefix.toString().equals("URL", ignoreCase = true) &&
+                            !prefix.toString().equals("IMPP", ignoreCase = true)
+                        ) {
                             element = ssp
                         }
                     }

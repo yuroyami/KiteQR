@@ -42,7 +42,6 @@ class URIResultParser : ResultParser() {
     companion object {
         private val ALLOWED_URI_CHARS_PATTERN =
             Regex("[-._~:/?#\\[\\]@!$&'()*+,;=%A-Za-z0-9]+")
-        private val USER_IN_HOST = Regex(":/*([^/@]+)@[^/]+")
         // See http://www.ietf.org/rfc/rfc2396.txt
         private val URL_WITH_PROTOCOL_PATTERN = Regex("[a-zA-Z][a-zA-Z0-9+-.]+:")
         private val URL_WITHOUT_PROTOCOL_PATTERN = Regex(
@@ -60,7 +59,41 @@ class URIResultParser : ResultParser() {
          *  to connect to yourbank.com at first glance.
          */
         fun isPossiblyMaliciousURI(uri: String): Boolean {
-            return !ALLOWED_URI_CHARS_PATTERN.matches(uri) || USER_IN_HOST.containsMatchIn(uri)
+            return !ALLOWED_URI_CHARS_PATTERN.matches(uri) || containsUserInHost(uri)
+        }
+
+        /**
+         * Linear equivalent of finding `:/ *([^/@]+)@[^/]+` (without the space) anywhere in the URI, i.e.
+         * user/password syntax in the authority. A regex search takes quadratic time here, because it starts
+         * again at every colon.
+         */
+        private fun containsUserInHost(uri: String): Boolean {
+            var at = uri.indexOf('@')
+            while (at >= 0) {
+                // The host needs at least one character
+                if (at + 1 < uri.length && uri[at + 1] != '/') {
+                    // The user ends just before '@'. A ':' in it, with a character after it, can be the scheme's colon.
+                    var schemeColon = false
+                    var i = at - 1
+                    while (i >= 0 && uri[i] != '/' && uri[i] != '@') {
+                        if (uri[i] == ':' && i <= at - 2) {
+                            schemeColon = true
+                        }
+                        i--
+                    }
+                    if (i + 1 < at) { // the user is not empty
+                        // Otherwise the colon may stand before the user, separated by slashes
+                        while (i >= 0 && uri[i] == '/') {
+                            i--
+                        }
+                        if (schemeColon || (i >= 0 && uri[i] == ':')) {
+                            return true
+                        }
+                    }
+                }
+                at = uri.indexOf('@', at + 1)
+            }
+            return false
         }
 
         fun isBasicallyValidURI(uri: String): Boolean {
@@ -68,12 +101,8 @@ class URIResultParser : ResultParser() {
                 // Quick hack check for a common case
                 return false
             }
-            var m = URL_WITH_PROTOCOL_PATTERN.find(uri)
-            if (m != null && m.range.first == 0) { // match at start only
-                return true
-            }
-            m = URL_WITHOUT_PROTOCOL_PATTERN.find(uri)
-            return m != null && m.range.first == 0
+            // Match at the start only. find() would search again from every position, which takes quadratic time.
+            return URL_WITH_PROTOCOL_PATTERN.matchesAt(uri, 0) || URL_WITHOUT_PROTOCOL_PATTERN.matchesAt(uri, 0)
         }
     }
 

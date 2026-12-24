@@ -181,6 +181,7 @@ internal class GeneralAppIdDecoder internal constructor(private val information:
       current.setPosition(iso.getNewPosition())
 
       if (iso.isFNC1()) {
+        latchToNumericAfterFNC1()
         val information = DecodedInformation(current.getPosition(), buffer.toString())
         return BlockParsedResult(information, true)
       }
@@ -208,6 +209,7 @@ internal class GeneralAppIdDecoder internal constructor(private val information:
       current.setPosition(alpha.getNewPosition())
 
       if (alpha.isFNC1()) {
+        latchToNumericAfterFNC1()
         val information = DecodedInformation(current.getPosition(), buffer.toString())
         return BlockParsedResult(information, true) //end of the char block
       }
@@ -228,6 +230,19 @@ internal class GeneralAppIdDecoder internal constructor(private val information:
       current.setIsoIec646()
     }
     return BlockParsedResult()
+  }
+
+  /**
+   * FNC1 in the alphanumeric and ISO 646 modes also switches to numeric mode (ISO/IEC 24724, 7.2.5.5.2 and 7.2.5.5.3).
+   * Some encoders write a numeric latch ("000") after it anyway. It is skipped: the next field starts with a digit, so
+   * its first four bits cannot all be zero.
+   */
+  private fun latchToNumericAfterFNC1() {
+    current.setNumeric()
+    val pos = current.getPosition()
+    if (pos + 4 <= this.information.getSize() && extractNumericValueFromBitArray(pos, 4) == 0) {
+      current.incrementPosition(3)
+    }
   }
 
   private fun isStillIsoIec646(pos: Int): Boolean {

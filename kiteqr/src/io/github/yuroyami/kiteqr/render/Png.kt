@@ -115,10 +115,11 @@ internal object Png {
         val mod = 65521
         var a = 1
         var b = 0
-        // Process in chunks to bound the number of modulo ops.
+        // Process in chunks to bound the number of modulo ops. The sums are signed: 3854 is the
+        // longest run for which b cannot pass Int.MAX_VALUE (zlib's 5552 needs unsigned sums).
         var i = 0
         while (i < data.size) {
-            val end = minOf(i + 5552, data.size)
+            val end = minOf(i + 3854, data.size)
             while (i < end) {
                 a += data[i].toInt() and 0xFF
                 b += a

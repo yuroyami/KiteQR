@@ -71,7 +71,8 @@ class Result(
     /**
      * @return points related to the barcode in the image. These are typically points
      *         identifying finder patterns or the corners of the barcode. The exact meaning is
-     *         specific to the type of barcode that was decoded.
+     *         specific to the type of barcode that was decoded. The array never contains `null`: a
+     *         PDF417 symbol of which only the start or the stop pattern was found has 4 points, not 8.
      */
     fun getResultPoints(): Array<ResultPoint>? = resultPoints
 

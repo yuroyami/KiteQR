@@ -88,9 +88,10 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
       for (points in detectorResult.getPoints()) {
         val decoderResult = PDF417ScanningDecoder.decode(detectorResult.getBits(), points[4], points[5],
             points[6], points[7], getMinCodewordWidth(points), getMaxCodewordWidth(points))
-        @Suppress("UNCHECKED_CAST")
+        // A symbol with only a start or only a stop pattern has only 4 of the 8 points. Leave out the others:
+        // the result's array has a non-null element type.
         val result = Result(decoderResult.getText(), decoderResult.getRawBytes(),
-            points as Array<ResultPoint>, BarcodeFormat.PDF_417)
+            points.filterNotNull().toTypedArray(), BarcodeFormat.PDF_417)
         decoderResult.getECLevel()?.let {
           result.putMetadata(ResultMetadataType.ERROR_CORRECTION_LEVEL, it)
         }

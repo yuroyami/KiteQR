@@ -166,6 +166,9 @@ object Detector {
    *           vertices[7] x, y bottom right codeword area
    */
   private fun findVertices(matrix: BitMatrix, startRow: Int, startColumn: Int): Array<ResultPoint?> {
+    // The search for a pattern's first row never goes above this row. Otherwise detect() could go back up the
+    // image and find the same symbol forever.
+    val minRow = startRow
     var startRow = startRow
     var startColumn = startColumn
     val height = matrix.getHeight()
@@ -173,7 +176,7 @@ object Detector {
 
     val result = arrayOfNulls<ResultPoint>(8)
     var minHeight = BARCODE_MIN_HEIGHT
-    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, startColumn, minHeight, START_PATTERN),
+    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, minRow, startColumn, minHeight, START_PATTERN),
         INDEXES_START_PATTERN)
 
     if (result[4] != null) {
@@ -185,7 +188,7 @@ object Detector {
         minHeight = max(startPatternHeight * MAX_STOP_PATTERN_HEIGHT_VARIANCE, BARCODE_MIN_HEIGHT.toFloat()).toInt()
       }
     }
-    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, startColumn, minHeight, STOP_PATTERN),
+    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, minRow, startColumn, minHeight, STOP_PATTERN),
         INDEXES_STOP_PATTERN)
     return result
   }
@@ -200,6 +203,7 @@ object Detector {
                                   height: Int,
                                   width: Int,
                                   startRow: Int,
+                                  minRow: Int,
                                   startColumn: Int,
                                   minHeight: Int,
                                   pattern: IntArray): Array<ResultPoint?> {
@@ -210,7 +214,7 @@ object Detector {
     while (startRow < height) {
       var loc = findGuardPattern(matrix, startColumn, startRow, width, pattern, counters)
       if (loc != null) {
-        while (startRow > 0) {
+        while (startRow > minRow) {
           val previousRowLoc = findGuardPattern(matrix, startColumn, --startRow, width, pattern, counters)
           if (previousRowLoc != null) {
             loc = previousRowLoc

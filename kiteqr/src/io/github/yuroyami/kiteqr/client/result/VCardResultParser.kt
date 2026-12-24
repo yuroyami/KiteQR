@@ -57,7 +57,7 @@ class VCardResultParser : ResultParser() {
         val urls = matchVCardPrefixedField("URL", rawText, true, false)
         val instantMessenger = matchSingleVCardPrefixedField("IMPP", rawText, true, false)
         val geoString = matchSingleVCardPrefixedField("GEO", rawText, true, false)
-        var geo: Array<String?>? = if (geoString == null) null else splitSemicolonOrComma(geoString[0]!!)
+        var geo: Array<String?>? = if (geoString == null) null else splitGeo(geoString[0])
         if (geo != null && geo.size != 2) {
             geo = null
         }
@@ -86,11 +86,11 @@ class VCardResultParser : ResultParser() {
         private val BEGIN_VCARD = Regex("BEGIN:VCARD", RegexOption.IGNORE_CASE)
         private val VCARD_LIKE_DATE = Regex("\\d{4}-?\\d{2}-?\\d{2}")
         private val CR_LF_SPACE_TAB = Regex("\r\n[ \t]")
-        private val NEWLINE_ESCAPE = Regex("\\\\[nN]")
-        private val VCARD_ESCAPES = Regex("\\\\([,;\\\\])")
+        private val VCARD_ESCAPES = Regex("\\\\([,;\\\\nN])")
+        private val VCARD_ESCAPES_OR_SEMICOLONS = Regex("\\\\([,;\\\\nN])|;+")
+        private val QP_ESCAPES_OR_SEMICOLONS = Regex("\\\\([;\\\\])|;+")
         private val EQUALS = Regex("=")
         private val SEMICOLON = Regex(";")
-        private val UNESCAPED_SEMICOLONS = Regex("(?<!\\\\);+")
         private val COMMA = Regex(",")
         private val SEMICOLON_OR_COMMA = Regex("[;,]")
 
@@ -109,7 +109,7 @@ class VCardResultParser : ResultParser() {
                 // At start or after newline, match an optional group name ("item1."), the prefix, followed by optional metadata
                 // (led by ;) ultimately ending in colon
                 val fieldPattern = Regex(
-                    "(?:^|\n)(?:[A-Za-z0-9-]+\\.)?$prefix(?:;([^:]*))?:",
+                    "(?:^|\n)(?:[A-Za-z0-9-]+\\.)?$prefix(?:;([^:\r\n]*))?:",
                     RegexOption.IGNORE_CASE
                 )
                 if (i > 0) {
@@ -125,14 +125,19 @@ class VCardResultParser : ResultParser() {
                 var valueType: String? = null
                 if (metadataString != null) {
                     for (metadatum in SEMICOLON.split(metadataString)) {
+                        if (metadatum.isEmpty()) {
+                            continue
+                        }
                         if (metadata == null) {
                             metadata = ArrayList(1)
                         }
-                        metadata.add(metadatum)
                         val metadatumTokens = EQUALS.split(metadatum, 2)
-                        if (metadatumTokens.size > 1) {
+                        if (metadatumTokens.size < 2) {
+                            metadata.add(metadatum)
+                        } else {
                             val key = metadatumTokens[0]
-                            val value = metadatumTokens[1]
+                            val value = unquote(metadatumTokens[1])
+                            metadata.add("$key=$value")
                             if ("ENCODING".equals(key, ignoreCase = true) &&
                                 "QUOTED-PRINTABLE".equals(value, ignoreCase = true)
                             ) {
@@ -155,8 +160,8 @@ class VCardResultParser : ResultParser() {
                     ) {
                         i += 2 // Skip \n and continutation whitespace
                     } else if (quotedPrintable && // If preceded by = in quoted printable
-                        ((i >= 1 && rawText[i - 1] == '=') || // this is a continuation
-                            (i >= 2 && rawText[i - 2] == '='))
+                        ((i > matchStart && rawText[i - 1] == '=') || // this is a continuation
+                            (i > matchStart + 1 && rawText[i - 1] == '\r' && rawText[i - 2] == '='))
                     ) {
                         i++ // Skip \n
                     } else {
@@ -177,20 +182,20 @@ class VCardResultParser : ResultParser() {
                     }
                     var element = rawText.substring(matchStart, i)
                     if (trim) {
-                        element = element.trim()
+                        element = element.javaTrim()
                     }
                     if (quotedPrintable) {
                         element = decodeQuotedPrintable(element, quotedPrintableCharset)
                         if (parseFieldDivider) {
-                            element = UNESCAPED_SEMICOLONS.replace(element, "\n").trim()
+                            element = unescape(element, QP_ESCAPES_OR_SEMICOLONS).javaTrim()
                         }
                     } else {
-                        if (parseFieldDivider) {
-                            element = UNESCAPED_SEMICOLONS.replace(element, "\n").trim()
-                        }
                         element = CR_LF_SPACE_TAB.replace(element, "")
-                        element = NEWLINE_ESCAPE.replace(element, "\n")
-                        element = VCARD_ESCAPES.replace(element, "$1")
+                        element = if (parseFieldDivider) {
+                            unescape(element, VCARD_ESCAPES_OR_SEMICOLONS).javaTrim()
+                        } else {
+                            unescape(element, VCARD_ESCAPES)
+                        }
                     }
                     // Only handle VALUE=uri specially
                     if ("uri".equals(valueType, ignoreCase = true)) {
@@ -221,6 +226,18 @@ class VCardResultParser : ResultParser() {
 
             return matches
         }
+
+        /**
+         * Decodes escapes, and ";" field dividers if [pattern] has them, in one pass, so that an escaped backslash
+         * followed by "n" or ";" is not misread.
+         */
+        private fun unescape(value: String, pattern: Regex): String = pattern.replace(value) {
+            val escaped = it.groups[1]?.value
+            if (escaped == null || escaped == "n" || escaped == "N") "\n" else escaped
+        }
+
+        private fun unquote(value: String): String =
+            if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value.substring(1, value.length - 1) else value
 
         private fun decodeQuotedPrintable(value: CharSequence, charset: String?): String {
             val length = value.length
@@ -368,7 +385,7 @@ class VCardResultParser : ResultParser() {
                     maybeAppendComponent(components, 2, newName)
                     maybeAppendComponent(components, 0, newName)
                     maybeAppendComponent(components, 4, newName)
-                    list[0] = newName.toString().trim()
+                    list[0] = newName.toString().javaTrim()
                 }
             }
         }
@@ -397,14 +414,21 @@ class VCardResultParser : ResultParser() {
 
         private fun splitComma(value: String): Array<String?> = javaSplit(COMMA, value)
 
-        private fun splitSemicolonOrComma(value: String): Array<String?> =
-            javaSplit(SEMICOLON_OR_COMMA, value)
+        /** Splits "latitude;longitude", or the "geo:latitude,longitude;parameters" of vCard 4.0. */
+        private fun splitGeo(value: String): Array<String?> {
+            var coordinates = if (value.startsWith("geo:", ignoreCase = true)) value.substring(4) else value
+            val comma = coordinates.indexOf(',')
+            val semicolon = coordinates.indexOf(';')
+            if (comma in 0 until semicolon) {
+                coordinates = coordinates.substring(0, semicolon)
+            }
+            return javaSplit(SEMICOLON_OR_COMMA, coordinates)
+        }
 
         // Equivalent of java.net.URI.create(element).getSchemeSpecificPart(). Returns null when the
         // string is not a valid URI (the original swallowed IllegalArgumentException and left the
         // element unchanged). The scheme-specific part is everything after "scheme:" up to a '#'
-        // fragment, with no further decoding (mirroring URI's getSchemeSpecificPart for the
-        // opaque/decoded simple cases ZXing relies on, e.g. tel: and mailto:).
+        // fragment, with percent escapes decoded.
         private fun uriSchemeSpecificPart(uri: String): String? {
             val colon = uri.indexOf(':')
             if (colon < 1) {
@@ -425,7 +449,15 @@ class VCardResultParser : ResultParser() {
             if (hash >= 0) {
                 ssp = ssp.substring(0, hash)
             }
-            return ssp
+            if (uri.any { it <= ' ' || it == '\u007F' || it in "\"<>\\^`{|}" }) {
+                return null
+            }
+            return try {
+                // urlDecode also turns "+" into a space, which is only right for a query
+                ssp.split('+').joinToString("+") { urlDecode(it) }
+            } catch (iae: IllegalArgumentException) {
+                null
+            }
         }
     }
 

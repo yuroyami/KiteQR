@@ -22,14 +22,14 @@ import io.github.yuroyami.kiteqr.Result
 internal class BookmarkDoCoMoResultParser : AbstractDoCoMoResultParser() {
 
     override fun parse(result: Result): URIParsedResult? {
-        val rawText = result.getText() ?: ""
+        val rawText = getMassagedText(result)
         if (!rawText.startsWith("MEBKM:")) {
             return null
         }
         val title = matchSingleDoCoMoPrefixedField("TITLE:", rawText, true)
         val rawUri = matchDoCoMoPrefixedField("URL:", rawText) ?: return null
-        val uri = rawUri[0]!!
-        return if (URIResultParser.isBasicallyValidURI(uri)) URIParsedResult(uri, title) else null
+        val uri = rawUri[0]!!.javaTrim()
+        return if (URIResultParser.isBasicallyValidURI(uri)) URIResultParser.parsedUnlessMalicious(uri, title) else null
     }
 
 }

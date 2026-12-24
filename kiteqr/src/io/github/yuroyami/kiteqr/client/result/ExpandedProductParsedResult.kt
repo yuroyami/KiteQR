@@ -65,6 +65,7 @@ class ExpandedProductParsedResult(
             sscc == other.sscc &&
             lotNumber == other.lotNumber &&
             productionDate == other.productionDate &&
+            packagingDate == other.packagingDate &&
             bestBeforeDate == other.bestBeforeDate &&
             expirationDate == other.expirationDate &&
             weight == other.weight &&
@@ -81,6 +82,7 @@ class ExpandedProductParsedResult(
         hash = hash xor sscc.hashCode()
         hash = hash xor lotNumber.hashCode()
         hash = hash xor productionDate.hashCode()
+        hash = hash xor packagingDate.hashCode()
         hash = hash xor bestBeforeDate.hashCode()
         hash = hash xor expirationDate.hashCode()
         hash = hash xor weight.hashCode()

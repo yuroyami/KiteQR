@@ -32,12 +32,12 @@ class GeoParsedResult internal constructor(
     fun getGeoURI(): String {
         val result = StringBuilder()
         result.append("geo:")
-        result.append(latitude)
+        result.append(plain(latitude))
         result.append(',')
-        result.append(longitude)
-        if (altitude > 0) {
+        result.append(plain(longitude))
+        if (altitude != 0.0) {
             result.append(',')
-            result.append(altitude)
+            result.append(plain(altitude))
         }
         if (query != null) {
             result.append('?')
@@ -68,12 +68,12 @@ class GeoParsedResult internal constructor(
 
     override fun getDisplayResult(): String {
         val result = StringBuilder(20)
-        result.append(latitude)
+        result.append(plain(latitude))
         result.append(", ")
-        result.append(longitude)
-        if (altitude > 0.0) {
+        result.append(plain(longitude))
+        if (altitude != 0.0) {
             result.append(", ")
-            result.append(altitude)
+            result.append(plain(altitude))
             result.append('m')
         }
         if (query != null) {
@@ -82,6 +82,28 @@ class GeoParsedResult internal constructor(
             result.append(')')
         }
         return result.toString()
+    }
+
+    private companion object {
+        /** [value] without an exponent, which a geo URI cannot have. */
+        fun plain(value: Double): String {
+            val text = value.toString()
+            val e = text.indexOfFirst { it == 'e' || it == 'E' }
+            if (e < 0) {
+                return text
+            }
+            val sign = if (text[0] == '-') "-" else ""
+            val mantissa = text.substring(sign.length, e)
+            val point = mantissa.indexOf('.')
+            val digits = mantissa.replace(".", "")
+            // Where the point goes, counted in digits
+            val position = (if (point < 0) mantissa.length else point) + text.substring(e + 1).toInt()
+            return sign + when {
+                position <= 0 -> "0." + "0".repeat(-position) + digits.trimEnd('0').ifEmpty { "0" }
+                position >= digits.length -> digits + "0".repeat(position - digits.length)
+                else -> digits.substring(0, position) + "." + digits.substring(position)
+            }
+        }
     }
 
 }

@@ -44,28 +44,32 @@ abstract class ResultParser {
 
     companion object {
 
-        private val PARSERS: Array<ResultParser> = arrayOf(
-            BookmarkDoCoMoResultParser(),
-            AddressBookDoCoMoResultParser(),
-            EmailDoCoMoResultParser(),
-            AddressBookAUResultParser(),
-            VCardResultParser(),
-            BizcardResultParser(),
-            VEventResultParser(),
-            EmailAddressResultParser(),
-            SMTPResultParser(),
-            TelResultParser(),
-            SMSMMSResultParser(),
-            SMSTOMMSTOResultParser(),
-            GeoResultParser(),
-            WifiResultParser(),
-            URLTOResultParser(),
-            URIResultParser(),
-            ISBNResultParser(),
-            ProductResultParser(),
-            ExpandedProductResultParser(),
-            VINResultParser(),
-        )
+        // Lazy, because creating the subclasses while this class is being initialised can deadlock with a thread that
+        // is initialising one of them.
+        private val PARSERS: Array<ResultParser> by lazy {
+            arrayOf(
+                BookmarkDoCoMoResultParser(),
+                AddressBookDoCoMoResultParser(),
+                EmailDoCoMoResultParser(),
+                VCardResultParser(),
+                BizcardResultParser(),
+                VEventResultParser(),
+                AddressBookAUResultParser(),
+                EmailAddressResultParser(),
+                SMTPResultParser(),
+                TelResultParser(),
+                SMSMMSResultParser(),
+                SMSTOMMSTOResultParser(),
+                GeoResultParser(),
+                WifiResultParser(),
+                URLTOResultParser(),
+                URIResultParser(),
+                ISBNResultParser(),
+                ProductResultParser(),
+                ExpandedProductResultParser(),
+                VINResultParser(),
+            )
+        }
 
         private val DIGITS = Regex("\\d+")
         private val AMPERSAND = Regex("&")
@@ -296,7 +300,7 @@ abstract class ResultParser {
                         }
                         var element = unescapeBackslash(rawText.substring(start, i))
                         if (trim) {
-                            element = element.trim()
+                            element = element.javaTrim()
                         }
                         if (element.isNotEmpty()) {
                             matches.add(element)
@@ -345,3 +349,6 @@ abstract class ResultParser {
     }
 
 }
+
+/** Java's `String.trim()`: also removes control characters, such as a trailing NUL, but no Unicode spaces. */
+internal fun String.javaTrim(): String = trim { it <= ' ' }

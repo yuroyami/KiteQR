@@ -50,16 +50,17 @@ class CalendarParsedResult(
         if (endString == null) {
             val durationMS = parseDurationMS(durationString)
             end = if (durationMS < 0L) -1L else start + durationMS
+            endAllDay = startString.length == 8 && durationMS >= 0L && durationMS % MILLIS_PER_DAY == 0L
         } else {
             try {
                 this.end = parseDate(endString)
             } catch (pe: ParseException) {
                 throw IllegalArgumentException(pe.toString())
             }
+            endAllDay = endString.length == 8
         }
 
         this.startAllDay = startString.length == 8
-        this.endAllDay = endString != null && endString.length == 8
     }
 
     fun getSummary(): String? = summary
@@ -193,6 +194,9 @@ class CalendarParsedResult(
                 val hour = dateTimeString.substring(9, 11).toInt()
                 val minute = dateTimeString.substring(11, 13).toInt()
                 val second = dateTimeString.substring(13, 15).toInt()
+                if (!isDate(year, month, day) || hour > 23 || minute > 59 || second > 60) { // 60 is a leap second
+                    throw ParseException(dateTimeString, 0)
+                }
                 val days = daysFromCivil(year, month, day)
                 return days * MILLIS_PER_DAY +
                     hour * 60L * 60L * 1000L +
@@ -208,10 +212,23 @@ class CalendarParsedResult(
                 val year = value.substring(0, 4).toInt()
                 val month = value.substring(4, 6).toInt()
                 val day = value.substring(6, 8).toInt()
+                if (!isDate(year, month, day)) {
+                    throw ParseException(value, 0)
+                }
                 return daysFromCivil(year, month, day) * MILLIS_PER_DAY
             } catch (e: NumberFormatException) {
                 throw ParseException(value, 0)
             }
+        }
+
+        private fun isDate(year: Int, month: Int, day: Int): Boolean {
+            val days = when (month) {
+                1, 3, 5, 7, 8, 10, 12 -> 31
+                4, 6, 9, 11 -> 30
+                2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+                else -> 0
+            }
+            return day in 1..days
         }
 
         // Howard Hinnant's days-from-civil algorithm: days since 1970-01-01 (UTC).

@@ -30,9 +30,9 @@ class URIResultParser : ResultParser() {
         // We specifically handle the odd "URL" scheme here for simplicity and add "URI" for fun
         // Assume anything starting this way really means to be a URI
         if (rawText.startsWith("URL:") || rawText.startsWith("URI:")) {
-            return URIParsedResult(rawText.substring(4).trim(), null)
+            return parsedUnlessMalicious(rawText.substring(4).javaTrim(), null)
         }
-        rawText = rawText.trim()
+        rawText = rawText.javaTrim()
         if (!isBasicallyValidURI(rawText) || isPossiblyMaliciousURI(rawText)) {
             return null
         }
@@ -40,10 +40,16 @@ class URIResultParser : ResultParser() {
     }
 
     companion object {
+        /** The result for a [uri] that a parser found after a prefix, or null if it is malicious. */
+        internal fun parsedUnlessMalicious(uri: String, title: String?): URIParsedResult? {
+            val parsed = URIParsedResult(uri, title)
+            return if (isPossiblyMaliciousURI(uri) || isPossiblyMaliciousURI(parsed.getURI())) null else parsed
+        }
+
         private val ALLOWED_URI_CHARS_PATTERN =
             Regex("[-._~:/?#\\[\\]@!$&'()*+,;=%A-Za-z0-9]+")
         // See http://www.ietf.org/rfc/rfc2396.txt
-        private val URL_WITH_PROTOCOL_PATTERN = Regex("[a-zA-Z][a-zA-Z0-9+-.]+:")
+        private val URL_WITH_PROTOCOL_PATTERN = Regex("[a-zA-Z][a-zA-Z0-9+.-]+:")
         private val URL_WITHOUT_PROTOCOL_PATTERN = Regex(
             "([a-zA-Z0-9\\-]+\\.){1,6}[a-zA-Z]{2,}" + // host name elements; allow up to say 6 domain elements
                 "(:\\d{1,5})?" + // maybe port

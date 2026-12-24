@@ -37,8 +37,8 @@ class URLTOResultParser : ResultParser() {
             return null
         }
         val title = if (titleEnd <= 6) null else rawText.substring(6, titleEnd)
-        val uri = rawText.substring(titleEnd + 1)
-        return URIParsedResult(uri, title)
+        val uri = rawText.substring(titleEnd + 1).javaTrim()
+        return URIResultParser.parsedUnlessMalicious(uri, title)
     }
 
 }

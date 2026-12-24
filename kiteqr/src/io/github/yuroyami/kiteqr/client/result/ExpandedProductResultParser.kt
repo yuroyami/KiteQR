@@ -90,11 +90,11 @@ class ExpandedProductResultParser : ResultParser() {
                     weightType = ExpandedProductParsedResult.POUND
                     weightIncrement = ai.substring(3)
                 }
-                "3920", "3921", "3922", "3923" -> {
+                "3920", "3921", "3922", "3923", "3924", "3925", "3926", "3927", "3928", "3929" -> {
                     price = value
                     priceIncrement = ai.substring(3)
                 }
-                "3930", "3931", "3932", "3933" -> {
+                "3930", "3931", "3932", "3933", "3934", "3935", "3936", "3937", "3938", "3939" -> {
                     if (value.length < 4) {
                         // The value must have more of 3 symbols (3 for currency and
                         // 1 at least for the price)

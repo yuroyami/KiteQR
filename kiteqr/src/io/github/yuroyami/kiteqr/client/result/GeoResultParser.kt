@@ -50,9 +50,6 @@ class GeoResultParser : ResultParser() {
                 altitude = 0.0
             } else {
                 altitude = group(matcher, 3)!!.toDouble()
-                if (altitude < 0.0) {
-                    return null
-                }
             }
         } catch (ignored: NumberFormatException) {
             return null

@@ -31,7 +31,7 @@ class VINResultParser : ResultParser() {
             return null
         }
         var rawText = result.getText() ?: ""
-        rawText = IOQ.replace(rawText, "").trim()
+        rawText = IOQ.replace(rawText, "").javaTrim()
         if (!AZ09.matches(rawText)) {
             return null
         }
@@ -164,7 +164,7 @@ class VINResultParser : ResultParser() {
                     return "JP"
                 }
                 'K' -> if (c2 in 'L'..'R') {
-                    return "KO"
+                    return "KR"
                 }
                 'L' -> return "CN"
                 'M' -> if (c2 in 'A'..'E') {
@@ -172,7 +172,7 @@ class VINResultParser : ResultParser() {
                 }
                 'S' -> {
                     if (c2 in 'A'..'M') {
-                        return "UK"
+                        return "GB"
                     }
                     if (c2 in 'N'..'T') {
                         return "DE"

@@ -54,9 +54,10 @@ class URIParsedResult(
          * the protocol.
          */
         private fun massageURI(uri: String): String {
-            var u = uri.trim()
-            val protocolEnd = u.indexOf(':')
-            if (protocolEnd < 0 || isColonFollowedByPortNumber(u, protocolEnd)) {
+            var u = uri.javaTrim()
+            // A scheme contains no '/', '?' or '#', so a colon after one of them is in the path, query or fragment
+            val protocolEnd = u.indexOfAny(charArrayOf(':', '/', '?', '#'))
+            if (protocolEnd < 0 || u[protocolEnd] != ':' || isColonFollowedByPortNumber(u, protocolEnd)) {
                 // No protocol, or found a colon, but it looks like it is after the host, so the protocol is still missing,
                 // so assume http
                 u = "http://$u"
@@ -66,11 +67,11 @@ class URIParsedResult(
 
         private fun isColonFollowedByPortNumber(uri: String, protocolEnd: Int): Boolean {
             val start = protocolEnd + 1
-            var nextSlash = uri.indexOf('/', start)
-            if (nextSlash < 0) {
-                nextSlash = uri.length
+            var nextDelimiter = uri.indexOfAny(charArrayOf('/', '?', '#'), start)
+            if (nextDelimiter < 0) {
+                nextDelimiter = uri.length
             }
-            return ResultParser.isSubstringOfDigits(uri, start, nextSlash - start)
+            return ResultParser.isSubstringOfDigits(uri, start, nextDelimiter - start)
         }
     }
 

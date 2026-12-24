@@ -103,6 +103,10 @@ class BinaryBitmap(binarizer: Binarizer?) {
         return BinaryBitmap(binarizer.createBinarizer(newSource))
     }
 
+    /** Returns a new object with inverted image data. */
+    internal fun invert(): BinaryBitmap =
+        BinaryBitmap(binarizer.createBinarizer(binarizer.getLuminanceSource().invert()))
+
     /**
      * @return Whether this bitmap supports counter-clockwise rotation.
      */

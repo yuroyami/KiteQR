@@ -17,6 +17,7 @@
 
 package io.github.yuroyami.kiteqr.aztec
 
+import io.github.yuroyami.kiteqr.common.StringUtils
 import io.github.yuroyami.kiteqr.BarcodeFormat
 import io.github.yuroyami.kiteqr.EncodeHintType
 import io.github.yuroyami.kiteqr.Writer
@@ -24,7 +25,6 @@ import io.github.yuroyami.kiteqr.aztec.encoder.AztecCode
 import io.github.yuroyami.kiteqr.aztec.encoder.Encoder
 import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
-import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import kotlin.math.max
 import kotlin.math.min
 
@@ -49,7 +49,7 @@ class AztecWriter : Writer {
     var layers = Encoder.DEFAULT_AZTEC_LAYERS
     if (hints != null) {
       if (hints.containsKey(EncodeHintType.CHARACTER_SET)) {
-        charset = KiteCharsets.forName(hints[EncodeHintType.CHARACTER_SET].toString())
+        charset = StringUtils.requireCharset(hints[EncodeHintType.CHARACTER_SET])
       }
       if (hints.containsKey(EncodeHintType.ERROR_CORRECTION)) {
         eccPercent = hints[EncodeHintType.ERROR_CORRECTION].toString().toInt()

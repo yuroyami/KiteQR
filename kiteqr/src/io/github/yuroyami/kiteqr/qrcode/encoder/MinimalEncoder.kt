@@ -83,6 +83,15 @@ internal class MinimalEncoder
 
     private val encoders: ECIEncoderSet = ECIEncoderSet(stringToEncode, priorityCharset, -1)
 
+    /**
+     * Index 0 is ISO-8859-1 as the default of QR Code, which has no ECI at the start. Readers guess the character set
+     * then, often wrongly, so it is only used for ASCII. This extra index after the encoders is ISO-8859-1 with ECI.
+     */
+    private val explicitLatin1 = encoders.length()
+    private val charsetCount = encoders.length() + 1
+
+    private fun encoderIndex(charsetIndex: Int): Int = if (charsetIndex == explicitLatin1) 0 else charsetIndex
+
     fun encode(version: Version?): ResultList {
         if (version == null) { // compute minimal encoding trying the three version sizes.
             val versions = arrayOf(
@@ -131,15 +140,17 @@ internal class MinimalEncoder
         val characterLength = ECIEncoderSet.characterLengthAt(stringToEncode, from)
         val character = stringToEncode.substring(from, from + characterLength)
         var start = 0
-        var end = encoders.length()
+        var end = charsetCount
         val priorityEncoderIndex = encoders.getPriorityEncoderIndex()
         if (priorityEncoderIndex >= 0 && encoders.canEncode(character, priorityEncoderIndex)) {
             start = priorityEncoderIndex
             end = priorityEncoderIndex + 1
         }
 
-        for (i in start until end) {
-            if (encoders.canEncode(character, i)) {
+        for (charset in start until end) {
+            // ISO-8859-1 without ECI is for ASCII only
+            val i = if (charset == 0 && character[0].code > 0x7F) explicitLatin1 else charset
+            if (encoders.canEncode(character, encoderIndex(i))) {
                 addEdge(edges, from, Edge(Mode.BYTE, from, i, characterLength, previous, version))
             }
         }
@@ -212,11 +223,11 @@ internal class MinimalEncoder
         // The last dimension in the array below encodes the 4 modes KANJI, ALPHANUMERIC, NUMERIC and BYTE via the
         // function getCompactedOrdinal(Mode)
         val edges: Array<Array<Array<Edge?>>> =
-            Array(inputLength + 1) { Array(encoders.length()) { arrayOfNulls<Edge>(4) } }
+            Array(inputLength + 1) { Array(charsetCount) { arrayOfNulls<Edge>(4) } }
         addEdges(version, edges, 0, null)
 
         for (i in 1..inputLength) {
-            for (j in 0 until encoders.length()) {
+            for (j in 0 until charsetCount) {
                 for (k in 0 until 4) {
                     if (edges[i][j][k] != null && i < inputLength) {
                         addEdges(version, edges, i, edges[i][j][k])
@@ -227,7 +238,7 @@ internal class MinimalEncoder
         var minimalJ = -1
         var minimalK = -1
         var minimalSize = Int.MAX_VALUE
-        for (j in 0 until encoders.length()) {
+        for (j in 0 until charsetCount) {
             for (k in 0 until 4) {
                 if (edges[inputLength][j][k] != null) {
                     val edge = edges[inputLength][j][k]!!
@@ -276,7 +287,7 @@ internal class MinimalEncoder
                 Mode.BYTE -> {
                     size += 8 * encoders.encode(
                         stringToEncode.substring(fromPosition, fromPosition + characterLength),
-                        this.charsetEncoderIndex
+                        encoderIndex(this.charsetEncoderIndex)
                     ).size
                     if (needECI) {
                         size += 4 + 8 // the ECI assignment numbers for ISO-8859-x, UTF-8 and UTF-16 are all 8 bit long
@@ -450,7 +461,7 @@ internal class MinimalEncoder
                 return if (mode == Mode.BYTE)
                     encoders.encode(
                         stringToEncode.substring(fromPosition, fromPosition + characterLength),
-                        charsetEncoderIndex
+                        encoderIndex(charsetEncoderIndex)
                     ).size
                 else characterLength
             }
@@ -465,12 +476,12 @@ internal class MinimalEncoder
                     bits.appendBits(length, mode.getCharacterCountBits(version))
                 }
                 if (mode == Mode.ECI) {
-                    bits.appendBits(encoders.getECIValue(charsetEncoderIndex), 8)
+                    bits.appendBits(encoders.getECIValue(encoderIndex(charsetEncoderIndex)), 8)
                 } else if (characterLength > 0) {
                     // append data
                     Encoder.appendBytes(
                         stringToEncode.substring(fromPosition, fromPosition + characterLength), mode, bits,
-                        encoders.getCharset(charsetEncoderIndex)
+                        encoders.getCharset(encoderIndex(charsetEncoderIndex))
                     )
                 }
             }
@@ -479,7 +490,7 @@ internal class MinimalEncoder
                 val result = StringBuilder()
                 result.append(mode).append('(')
                 if (mode == Mode.ECI) {
-                    result.append(encoders.getCharset(charsetEncoderIndex).name)
+                    result.append(encoders.getCharset(encoderIndex(charsetEncoderIndex)).name)
                 } else {
                     result.append(makePrintable(stringToEncode.substring(fromPosition, fromPosition + characterLength)))
                 }

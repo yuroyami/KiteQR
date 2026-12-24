@@ -251,7 +251,7 @@ object Encoder {
       drawBullsEye(matrix, matrixSize / 2, 7)
       var i = 0
       var j = 0
-      while (i < baseMatrixSize / 2 - 1) {
+      while (i < baseMatrixSize / 2) {
         var k = (matrixSize / 2) and 1
         while (k < matrixSize) {
           matrix.set(matrixSize / 2 - j, k)

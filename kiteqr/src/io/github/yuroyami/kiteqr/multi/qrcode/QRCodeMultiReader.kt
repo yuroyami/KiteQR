@@ -98,51 +98,69 @@ class QRCodeMultiReader : QRCodeReader(), MultipleBarcodeReader {
 
         fun processStructuredAppend(results: MutableList<Result>): MutableList<Result> {
             val newResults: MutableList<Result> = ArrayList()
-            val saResults: MutableList<Result> = ArrayList()
+            // Symbols of one set have the same parity and the same total number of symbols
+            val sets = LinkedHashMap<kotlin.Pair<Any?, Int>, MutableList<Result>>()
             for (result in results) {
-                if (result.getResultMetadata()!!.containsKey(ResultMetadataType.STRUCTURED_APPEND_SEQUENCE)) {
-                    saResults.add(result)
+                val metadata = result.getResultMetadata()
+                if (metadata != null && metadata.containsKey(ResultMetadataType.STRUCTURED_APPEND_SEQUENCE)) {
+                    val key = metadata[ResultMetadataType.STRUCTURED_APPEND_PARITY] to (sequenceNumber(result) and 0x0F)
+                    sets.getOrPut(key) { ArrayList() }.add(result)
                 } else {
                     newResults.add(result)
                 }
             }
-            if (saResults.isEmpty()) {
+            if (sets.isEmpty()) {
                 return results
             }
+            for ((key, parts) in sets) {
+                // The same symbol can be in the image twice
+                val ordered = parts.sortedBy { position(it) }.distinctBy { position(it) }
+                if (ordered.map { position(it) } == (0..key.second).toList()) {
+                    newResults.add(join(ordered))
+                } else {
+                    newResults.addAll(parts) // incomplete: the caller can see that in the metadata
+                }
+            }
+            return newResults
+        }
 
-            // sort and concatenate the SA list items
-            saResults.sortWith(SAComparator())
+        private fun sequenceNumber(result: Result): Int =
+            result.getResultMetadata()!![ResultMetadataType.STRUCTURED_APPEND_SEQUENCE] as Int
+
+        /** The position of the symbol in its set, from 0 */
+        private fun position(result: Result): Int = sequenceNumber(result) ushr 4
+
+        private fun join(parts: List<Result>): Result {
             val newText = StringBuilder()
             val newRawBytes = ByteArrayOutputStream()
             val newByteSegment = ByteArrayOutputStream()
-            for (saResult in saResults) {
-                newText.append(saResult.getText())
-                val saBytes: ByteArray = saResult.getRawBytes()!!
-                newRawBytes.write(saBytes, 0, saBytes.size)
+            var errorsCorrected: Int? = 0
+            for (part in parts) {
+                newText.append(part.getText())
+                val rawBytes: ByteArray = part.getRawBytes()!!
+                newRawBytes.write(rawBytes, 0, rawBytes.size)
+                val metadata = part.getResultMetadata()!!
                 @Suppress("UNCHECKED_CAST")
-                val byteSegments: Iterable<ByteArray>? =
-                    saResult.getResultMetadata()!![ResultMetadataType.BYTE_SEGMENTS] as Iterable<ByteArray>?
+                val byteSegments = metadata[ResultMetadataType.BYTE_SEGMENTS] as Iterable<ByteArray>?
                 if (byteSegments != null) {
                     for (segment in byteSegments) {
                         newByteSegment.write(segment, 0, segment.size)
                     }
                 }
+                val partErrors = metadata[ResultMetadataType.ERRORS_CORRECTED] as? Int
+                errorsCorrected = if (partErrors == null) null else errorsCorrected?.plus(partErrors)
             }
 
             val newResult = Result(newText.toString(), newRawBytes.toByteArray(), NO_POINTS, BarcodeFormat.QR_CODE)
             if (newByteSegment.size() > 0) {
                 newResult.putMetadata(ResultMetadataType.BYTE_SEGMENTS, listOf(newByteSegment.toByteArray()))
             }
-            newResults.add(newResult)
-            return newResults
-        }
-    }
-
-    private class SAComparator : Comparator<Result> {
-        override fun compare(a: Result, b: Result): Int {
-            val aNumber = a.getResultMetadata()!![ResultMetadataType.STRUCTURED_APPEND_SEQUENCE] as Int
-            val bNumber = b.getResultMetadata()!![ResultMetadataType.STRUCTURED_APPEND_SEQUENCE] as Int
-            return aNumber.compareTo(bNumber)
+            val metadata = parts[0].getResultMetadata()!!
+            for (type in listOf(ResultMetadataType.STRUCTURED_APPEND_PARITY, ResultMetadataType.SYMBOLOGY_IDENTIFIER)) {
+                metadata[type]?.let { newResult.putMetadata(type, it) }
+            }
+            errorsCorrected?.let { newResult.putMetadata(ResultMetadataType.ERRORS_CORRECTED, it) }
+            return newResult
         }
     }
 

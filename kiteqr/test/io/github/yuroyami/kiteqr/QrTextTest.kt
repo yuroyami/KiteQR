@@ -3,6 +3,7 @@
  */
 package io.github.yuroyami.kiteqr
 
+import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.StringUtils
 import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
@@ -49,12 +50,29 @@ class QrTextTest {
         assertEquals("29922870455", readBack("29922870455", scale = 8))
         for (text in listOf("6ywm", "GG]DW*27?zS8")) {
             val code = Encoder.encode(text, ErrorCorrectionLevel.L, null).getMatrix()!!
-            val matrix = io.github.yuroyami.kiteqr.common.BitMatrix(code.getWidth(), code.getHeight())
+            val matrix = BitMatrix(code.getWidth(), code.getHeight())
             for (y in 0 until code.getHeight()) for (x in 0 until code.getWidth()) {
                 if (code.get(x, y).toInt() == 1) matrix.set(x, y)
             }
             assertEquals(text, Qr.decode(luminanceOf(matrix)).getText())
         }
+    }
+
+    @Test
+    fun clean_images_with_a_misjudged_grid() {
+        assertEquals("T164", readBack("T164")) // only without the detector
+        for (n in 0 until 20000 step 40) assertEquals("T$n", readBack("T$n"))
+    }
+
+    @Test
+    fun a_damaged_code_is_a_reader_exception() {
+        val matrix = Qr.encode("HELLO WORLD")
+        for (y in 9 until 13) for (x in 5 until 17) matrix.flip(x, y)
+        assertFailsWith<ReaderException> { Qr.decode(luminanceOf(matrix)) }
+        val e: RuntimeException = assertFailsWith<NotFoundException> {
+            Qr.decode(luminanceOf(BitMatrix(21, 21)))
+        }
+        assertTrue(e is ReaderException)
     }
 
     @Test

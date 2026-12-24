@@ -84,11 +84,7 @@ object Encoder {
         var encoding = DEFAULT_BYTE_MODE_ENCODING
         val hasEncodingHint = hints != null && hints.containsKey(EncodeHintType.CHARACTER_SET)
         if (hasEncodingHint) {
-            val candidate = KiteCharsets.forName(hints!![EncodeHintType.CHARACTER_SET].toString())
-            if (candidate != null) {
-                encoding = candidate
-            }
-            // else: ignore the encodingHint and use the DEFAULT_BYTE_MODE_ENCODING
+            encoding = StringUtils.requireCharset(hints!![EncodeHintType.CHARACTER_SET])
         }
 
         if (hasCompactionHint) {

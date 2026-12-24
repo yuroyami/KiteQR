@@ -31,10 +31,10 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.common.DetectorResult
+import io.github.yuroyami.kiteqr.common.detector.MathUtils
 import io.github.yuroyami.kiteqr.qrcode.decoder.Decoder
 import io.github.yuroyami.kiteqr.qrcode.decoder.QRCodeDecoderMetaData
 import io.github.yuroyami.kiteqr.qrcode.detector.Detector
-import kotlin.math.round
 
 /**
  * This implementation can detect and decode QR Codes in an image.
@@ -160,8 +160,10 @@ open class QRCodeReader : Reader {
         }
       }
 
-      val matrixWidth = round((right - left + 1) / moduleSize).toInt()
-      val matrixHeight = round((bottom - top + 1) / moduleSize).toInt()
+      // Halves are common here and must be rounded up. JS computes Floats as Doubles, which puts some of them just
+      // below the half, so add a little.
+      val matrixWidth = MathUtils.round((right - left + 1) / moduleSize + 1e-4f)
+      val matrixHeight = MathUtils.round((bottom - top + 1) / moduleSize + 1e-4f)
       if (matrixWidth <= 0 || matrixHeight <= 0) {
         throw NotFoundException.getNotFoundInstance()
       }

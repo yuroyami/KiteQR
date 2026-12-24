@@ -54,6 +54,9 @@ internal object DecodedBitStreamParser {
         var parityData = -1
         val symbologyModifier: Int
 
+        // Not below, where an IllegalArgumentException means that the bits are wrong
+        StringUtils.hintedCharset(hints)
+
         try {
             var currentCharacterSetECI: CharacterSetECI? = null
             var fc1InEffect = false

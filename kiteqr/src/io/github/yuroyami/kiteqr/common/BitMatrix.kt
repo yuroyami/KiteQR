@@ -109,6 +109,13 @@ class BitMatrix private constructor(
     for (i in 0 until max) {
       bits[i] = bits[i].inv()
     }
+    if (width % 32 != 0) {
+      // Keep the unused bits after the last column at 0
+      val lastWordMask = (1 shl (width % 32)) - 1
+      for (i in rowSize - 1 until max step rowSize) {
+        bits[i] = bits[i] and lastWordMask
+      }
+    }
   }
 
   /**

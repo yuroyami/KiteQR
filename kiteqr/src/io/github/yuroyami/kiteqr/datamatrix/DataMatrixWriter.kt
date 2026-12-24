@@ -17,6 +17,7 @@
 
 package io.github.yuroyami.kiteqr.datamatrix
 
+import io.github.yuroyami.kiteqr.common.StringUtils
 import io.github.yuroyami.kiteqr.BarcodeFormat
 import io.github.yuroyami.kiteqr.EncodeHintType
 import io.github.yuroyami.kiteqr.Writer
@@ -30,7 +31,6 @@ import io.github.yuroyami.kiteqr.datamatrix.encoder.SymbolInfo
 import io.github.yuroyami.kiteqr.datamatrix.encoder.SymbolShapeHint
 import io.github.yuroyami.kiteqr.qrcode.encoder.ByteMatrix
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
-import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import kotlin.math.max
 import kotlin.math.min
 
@@ -96,7 +96,7 @@ class DataMatrixWriter : Writer {
             var charset: KiteCharset? = null
             val hasEncodingHint = hints!!.containsKey(EncodeHintType.CHARACTER_SET)
             if (hasEncodingHint) {
-                charset = KiteCharsets.forName(hints[EncodeHintType.CHARACTER_SET].toString())
+                charset = StringUtils.requireCharset(hints[EncodeHintType.CHARACTER_SET])
             }
             encoded = MinimalEncoder.encodeHighLevel(contents, charset, if (hasGS1FormatHint) 0x1D else -1, shape, minSize, maxSize)
         } else {

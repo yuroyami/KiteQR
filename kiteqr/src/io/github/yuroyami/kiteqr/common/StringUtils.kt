@@ -44,6 +44,24 @@ object StringUtils {
   const val GB2312 = "GB2312"
 
   /**
+   * @return the character set of the hint [DecodeHintType.CHARACTER_SET], or null without that hint
+   * @throws IllegalArgumentException if there is no character set with the name in the hint
+   */
+  internal fun hintedCharset(hints: Map<DecodeHintType, *>?): KiteCharset? {
+    if (hints == null || !hints.containsKey(DecodeHintType.CHARACTER_SET)) {
+      return null
+    }
+    val name = hints[DecodeHintType.CHARACTER_SET].toString()
+    return if (name.equals("UTF-16", ignoreCase = true)) KiteCharsets.UTF_16 else requireCharset(name)
+  }
+
+  /** @throws IllegalArgumentException if there is no character set with this name */
+  internal fun requireCharset(name: Any?): KiteCharset {
+    return KiteCharsets.forName(name.toString())
+      ?: throw IllegalArgumentException("Unsupported character set: $name")
+  }
+
+  /**
    * @param bytes bytes encoding a string, whose encoding should be guessed
    * @param hints decode hints if applicable
    * @return name of guessed encoding; at the moment will only guess one of:
@@ -72,8 +90,9 @@ object StringUtils {
    *  or the platform default encoding if none of these can possibly be correct
    */
   fun guessCharset(bytes: ByteArray, hints: Map<DecodeHintType, *>?): KiteCharset {
-    if (hints != null && hints.containsKey(DecodeHintType.CHARACTER_SET)) {
-      return KiteCharsets.forName(hints[DecodeHintType.CHARACTER_SET].toString())!!
+    val hinted = hintedCharset(hints)
+    if (hinted != null) {
+      return hinted
     }
 
     // First try UTF-16, assuming anything with its BOM is UTF-16
@@ -114,7 +133,8 @@ object StringUtils {
       // UTF-8 stuff
       if (canBeUTF8) {
         if (utf8BytesLeft > 0) {
-          if ((value and 0x80) == 0) {
+          // continuation bytes look like 10xxxxxx
+          if ((value and 0xC0) != 0x80) {
             canBeUTF8 = false
           } else {
             utf8BytesLeft--

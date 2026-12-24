@@ -17,13 +17,12 @@
 
 package io.github.yuroyami.kiteqr.pdf417
 
+import io.github.yuroyami.kiteqr.common.StringUtils
 import io.github.yuroyami.kiteqr.BarcodeFormat
 import io.github.yuroyami.kiteqr.EncodeHintType
 import io.github.yuroyami.kiteqr.Writer
 import io.github.yuroyami.kiteqr.WriterException
 import io.github.yuroyami.kiteqr.common.BitMatrix
-import io.github.yuroyami.kiteqr.common.charset.KiteCharset
-import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import io.github.yuroyami.kiteqr.pdf417.encoder.Compaction
 import io.github.yuroyami.kiteqr.pdf417.encoder.Dimensions
 import io.github.yuroyami.kiteqr.pdf417.encoder.PDF417
@@ -64,8 +63,7 @@ class PDF417Writer : Writer {
         errorCorrectionLevel = hints[EncodeHintType.ERROR_CORRECTION].toString().toInt()
       }
       if (hints.containsKey(EncodeHintType.CHARACTER_SET)) {
-        val encoding: KiteCharset = KiteCharsets.forName(hints[EncodeHintType.CHARACTER_SET].toString())!!
-        encoder.setEncoding(encoding)
+        encoder.setEncoding(StringUtils.requireCharset(hints[EncodeHintType.CHARACTER_SET]))
       }
       autoECI = hints.containsKey(EncodeHintType.PDF417_AUTO_ECI) &&
           hints[EncodeHintType.PDF417_AUTO_ECI].toString().toBoolean()

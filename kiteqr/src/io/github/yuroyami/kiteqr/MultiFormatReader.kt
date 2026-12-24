@@ -70,6 +70,7 @@ class MultiFormatReader : Reader {
      * @return The contents of the image
      * @throws NotFoundException Any errors which occurred
      */
+    @Throws(ReaderException::class, IllegalArgumentException::class)
     fun decodeWithState(image: BinaryBitmap): Result {
         // Make sure to set up the default state so we don't crash
         if (readers == null) {
@@ -172,12 +173,13 @@ class MultiFormatReader : Reader {
             }
             val hints = this.hints
             if (hints != null && hints.containsKey(DecodeHintType.ALSO_INVERTED)) {
-                // Calling all readers again with inverted image
-                image.getBlackMatrix().flip()
+                // Calling all readers again with inverted image. The linear readers do not use the black matrix,
+                // so inverting that is not enough.
+                val inverted = image.invert()
                 for (reader in readers) {
                     // (see note above re: thread interruption)
                     try {
-                        return reader.decode(image, hints)
+                        return reader.decode(inverted, hints)
                     } catch (re: ReaderException) {
                         // continue
                     }

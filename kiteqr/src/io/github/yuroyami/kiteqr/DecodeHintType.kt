@@ -61,7 +61,9 @@ enum class DecodeHintType(
     TRY_HARDER(Unit::class),
 
     /**
-     * Specifies what character encoding to use when decoding, where applicable (type String)
+     * Specifies what character encoding to use when decoding, where applicable (type String): one of the names of
+     * [io.github.yuroyami.kiteqr.common.CharacterSetECI] or its usual spelling, such as "UTF-8" or "Shift_JIS",
+     * or "UTF-16". The readers throw [IllegalArgumentException] for a name that KiteQR does not support.
      */
     CHARACTER_SET(String::class),
 

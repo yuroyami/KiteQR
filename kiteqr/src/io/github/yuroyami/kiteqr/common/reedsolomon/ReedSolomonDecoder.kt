@@ -140,6 +140,11 @@ class ReedSolomonDecoder(private val field: GenericGF) {
             }
         }
 
+        // Otherwise there is no solution, and the "corrected" word would not be a codeword
+        if (r.getDegree() >= t.getDegree()) {
+            throw ReedSolomonException("Too many errors")
+        }
+
         val sigmaTildeAtZero = t.getCoefficient(0)
         if (sigmaTildeAtZero == 0) {
             throw ReedSolomonException("sigmaTilde(0) was zero")

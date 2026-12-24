@@ -34,7 +34,9 @@ enum class EncodeHintType {
     ERROR_CORRECTION,
 
     /**
-     * Specifies what character encoding to use where applicable (type String)
+     * Specifies what character encoding to use where applicable (type String): one of the names of
+     * [io.github.yuroyami.kiteqr.common.CharacterSetECI] or its usual spelling, such as "UTF-8" or "Shift_JIS".
+     * The writers throw [IllegalArgumentException] for a name that KiteQR does not support.
      */
     CHARACTER_SET,
 

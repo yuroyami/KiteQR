@@ -33,7 +33,8 @@ enum class CharacterSetECI(
 ) {
 
   // Enum name is a Java encoding valid for java.lang and java.io
-  Cp437(intArrayOf(0, 2)),
+  // The first value is the one that is written. 2 always means Cp437, 0 only does in old symbols.
+  Cp437(intArrayOf(2, 0), "IBM437"),
   ISO8859_1(intArrayOf(1, 3), KiteCharsets.ISO_8859_1, "ISO-8859-1"),
   ISO8859_2(4, "ISO-8859-2"),
   ISO8859_3(5, "ISO-8859-3"),

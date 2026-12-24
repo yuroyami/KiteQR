@@ -18,9 +18,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import io.github.yuroyami.kitecanvas.pixels.compose.toImageBitmap
@@ -28,8 +30,8 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 
 /**
  * Draws a QR (or any) [BitMatrix] as a Composable, scaling to fill [modifier]'s
- * bounds while staying square and centred. Adjacent dark modules are merged into
- * horizontal runs so the symbol stays crisp with no seams.
+ * bounds while staying square and centred. All dark modules are one path, so there
+ * are no seams between them.
  *
  * ```
  * QrCode(Qr.encode("hello"), Modifier.size(240.dp))
@@ -69,16 +71,21 @@ fun DrawScope.drawQrCode(
 
     val w = matrix.getWidth()
     val h = matrix.getHeight()
+    // One path: rows drawn on their own leave light lines where they meet inside a pixel
+    val modules = Path()
     for (y in 0 until h) {
         var x = 0
         while (x < w) {
             if (matrix.get(x, y)) {
                 var x2 = x
                 while (x2 < w && matrix.get(x2, y)) x2++
-                drawRect(
-                    dark,
-                    topLeft = Offset(originX + (x + quietZone) * cell, originY + (y + quietZone) * cell),
-                    size = Size(cell * (x2 - x), cell),
+                modules.addRect(
+                    Rect(
+                        left = originX + (x + quietZone) * cell,
+                        top = originY + (y + quietZone) * cell,
+                        right = originX + (x2 + quietZone) * cell,
+                        bottom = originY + (y + 1 + quietZone) * cell,
+                    )
                 )
                 x = x2
             } else {
@@ -86,6 +93,7 @@ fun DrawScope.drawQrCode(
             }
         }
     }
+    drawPath(modules, dark)
 }
 
 /**

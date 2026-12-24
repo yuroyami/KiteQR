@@ -50,9 +50,12 @@ fun BitMatrix.toPixelBuffer(
     return PixelBuffer.ofInts(pixels, pxW, pxH, AlphaKind.Straight)
 }
 
-/** A [RGBLuminanceSource] of [this] buffer, for `Qr.decode`. Any layout and alpha kind works. */
+/**
+ * A [RGBLuminanceSource] of [this] buffer, for `Qr.decode`. Any layout and alpha kind works.
+ * Transparent pixels count as white paper behind the code.
+ */
 fun PixelBuffer.toLuminanceSource(): RGBLuminanceSource {
-    val argb = IntArray(width * height) { argbAt(it % width, it / width) }
+    val argb = IntArray(width * height) { sourceOver(argbAt(it % width, it / width), 0xFFFFFFFF.toInt()) }
     return RGBLuminanceSource(width, height, argb)
 }
 

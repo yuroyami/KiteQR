@@ -32,8 +32,8 @@ fun Ticket() {
 }
 ```
 
-It fills the modifier's bounds and stays square and centered. It merges adjacent
-dark modules into horizontal runs, so there are no anti-aliasing seams.
+It fills the modifier's bounds and stays square and centered. It draws all
+dark modules as one path, so there are no anti-aliasing seams between them.
 
 ## Drawing yourself
 

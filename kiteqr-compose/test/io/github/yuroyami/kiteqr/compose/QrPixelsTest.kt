@@ -41,6 +41,17 @@ class QrPixelsTest {
     }
 
     @Test
+    fun aTransparentBackgroundCountsAsWhite() {
+        for (light in listOf(0, 0x00FFFFFF, 0x20000000)) {
+            val drawn = Qr.encode("HELLO WORLD").toPixelBuffer(scale = 4, light = light)
+            for (layout in PixelLayout.entries) for (alpha in listOf(AlphaKind.Straight, AlphaKind.Premultiplied)) {
+                val source = drawn.converted(layout, alpha).toLuminanceSource()
+                assertEquals("HELLO WORLD", Qr.decode(source).getText(), "$light $layout $alpha")
+            }
+        }
+    }
+
+    @Test
     fun aBadScaleIsRefused() {
         assertFailsWith<IllegalArgumentException> { Qr.encode("x").toPixelBuffer(scale = 0) }
     }

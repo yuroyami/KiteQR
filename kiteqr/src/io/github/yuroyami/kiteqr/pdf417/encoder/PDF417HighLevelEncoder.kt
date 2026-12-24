@@ -172,6 +172,9 @@ internal object PDF417HighLevelEncoder {
 
     if (Compaction.TEXT == compaction) {
       checkCharset(msg, 127, "Consider specifying Compaction.AUTO instead of Compaction.TEXT")
+      checkCharacters(msg, "TEXT", ::isText)
+    } else if (Compaction.NUMERIC == compaction) {
+      checkCharacters(msg, "NUMERIC", ::isDigit)
     }
 
     if (encoding == null && !autoECI) {
@@ -182,8 +185,10 @@ internal object PDF417HighLevelEncoder {
     val sb = StringBuilder(msg.length)
 
     var encoding = encoding
+    var compaction = compaction
     val input: ECIInput
-    if (autoECI) {
+    // Text and digits need no ECI
+    if (autoECI && compaction != Compaction.TEXT && compaction != Compaction.NUMERIC) {
       input = MinimalECIInput(msg, encoding, -1)
     } else {
       input = NoECIInput(msg)
@@ -193,6 +198,10 @@ internal object PDF417HighLevelEncoder {
         val eci = CharacterSetECI.getCharacterSetECI(encoding)
         if (eci != null) {
           encodingECI(eci.getValue(), sb)
+        }
+        if (encoding.name == KiteCharsets.UTF_16BE.name) {
+          // Text and numeric compaction stand for one byte per character, but this character set has two
+          compaction = Compaction.BYTE
         }
       }
     }
@@ -209,7 +218,11 @@ internal object PDF417HighLevelEncoder {
         if (autoECI) {
           encodeMultiECIBinary(input, 0, input.length(), TEXT_COMPACTION, sb)
         } else {
-          val msgBytes = encoding!!.encode(input.toString())
+          if (!encoding!!.canEncode(msg)) {
+            throw WriterException("The message has characters that are not in " + encoding.name +
+                ". Consider another EncodeHintType.CHARACTER_SET")
+          }
+          val msgBytes = encoding.encode(msg)
           encodeBinary(msgBytes, p, msgBytes.size, BYTE_COMPACTION, sb)
         }
       Compaction.NUMERIC -> {
@@ -290,6 +303,15 @@ internal object PDF417HighLevelEncoder {
       if (input[i].code > max) {
         throw WriterException("Non-encodable character detected: " + input[i] + " (Unicode: " +
             input[i].code + ") at position #" + i + " - " + errorMessage)
+      }
+    }
+  }
+
+  private fun checkCharacters(input: String, compaction: String, allowed: (Char) -> Boolean) {
+    for (i in input.indices) {
+      if (!allowed(input[i])) {
+        throw WriterException("Non-encodable character detected: " + input[i] + " (Unicode: " + input[i].code +
+            ") at position #" + i + " - Consider specifying Compaction.AUTO instead of Compaction." + compaction)
       }
     }
   }
@@ -415,6 +437,10 @@ internal object PDF417HighLevelEncoder {
     }
     if ((len % 2) != 0) {
       sb.append(((h.code * 30) + 29).toChar()) //ps
+      if (submode == SUBMODE_PUNCTUATION) {
+        // Here 29 is not a shift without effect, but the latch to alpha
+        submode = SUBMODE_ALPHA
+      }
     }
     return submode
   }

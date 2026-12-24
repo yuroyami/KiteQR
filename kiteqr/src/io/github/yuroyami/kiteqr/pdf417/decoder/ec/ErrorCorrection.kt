@@ -31,7 +31,19 @@ internal class ErrorCorrection {
 
   private val field: ModulusGF = ModulusGF.PDF417_GF
 
+  private companion object {
+    /** The error detection codewords of ISO/IEC 15438 */
+    const val MISDECODE_PROTECTION = 2
+
+    /** From this number on (level 2), errors at unknown places can use all codewords. */
+    const val MIN_UNRESERVED_EC_CODEWORDS = 8
+  }
+
   /**
+   * Corrects errors and known erasures in place. With erasures, and at error correction levels 0 and 1, two codewords
+   * are kept back to detect errors (ISO/IEC 15438), so that `2 * errors + erasures <= numECCodewords - 2`. Otherwise
+   * a badly damaged symbol is easily "corrected" to another text.
+   *
    * @param received received codewords
    * @param numECCodewords number of those codewords used for EC
    * @param erasures location of erasures
@@ -42,9 +54,19 @@ internal class ErrorCorrection {
              numECCodewords: Int,
              erasures: IntArray?): Int {
 
-    if (received.size > field.getSize()) {
+    if (received.size > field.getSize() || numECCodewords > received.size) {
       // A codeword cannot be longer than the field; otherwise erasure and error positions
       // index past the exponent table in exp()/log().
+      throw ChecksumException.getChecksumInstance()
+    }
+
+    val knownErasures = erasures?.toSet() ?: emptySet()
+    val capacity = if (knownErasures.isNotEmpty() || numECCodewords < MIN_UNRESERVED_EC_CODEWORDS) {
+      numECCodewords - MISDECODE_PROTECTION
+    } else {
+      numECCodewords
+    }
+    if (knownErasures.size > capacity || knownErasures.any { it !in received.indices }) {
       throw ChecksumException.getChecksumInstance()
     }
 
@@ -64,67 +86,79 @@ internal class ErrorCorrection {
     if (!error) {
       return 0
     }
-
-    var knownErrors = field.getOne()
-    if (erasures != null) {
-      for (erasure in erasures) {
-        val b = field.exp(received.size - 1 - erasure)
-        // Add (1 - bx) term:
-        val term = ModulusPoly(field, intArrayOf(field.subtract(0, b), 1))
-        knownErrors = knownErrors.multiply(term)
-      }
+    if (capacity <= 0) {
+      throw ChecksumException.getChecksumInstance()
     }
 
-    val syndrome = ModulusPoly(field, S)
-    //syndrome = syndrome.multiply(knownErrors);
+    var erasureLocator = field.getOne()
+    for (erasure in knownErasures) {
+      val b = field.exp(received.size - 1 - erasure)
+      // Add (1 - bx) term:
+      erasureLocator = erasureLocator.multiply(ModulusPoly(field, intArrayOf(field.subtract(0, b), 1)))
+    }
 
-    val sigmaOmega =
-        runEuclideanAlgorithm(field.buildMonomial(numECCodewords, 1), syndrome, numECCodewords)
-    val sigma = sigmaOmega[0]
-    val omega = sigmaOmega[1]
+    var syndrome = ModulusPoly(field, S)
+    if (knownErasures.isNotEmpty()) {
+      syndrome = modXPower(syndrome.multiply(erasureLocator), numECCodewords)
+    }
 
-    //sigma = sigma.multiply(knownErrors);
+    val lambdaOmega = runEuclideanAlgorithm(
+        field.buildMonomial(numECCodewords, 1), syndrome, numECCodewords, knownErasures.size, capacity)
+    val sigma = lambdaOmega[0].multiply(erasureLocator)
+    val omega = lambdaOmega[1]
+    if (omega.isZero() || omega.getDegree() >= sigma.getDegree()) {
+      throw ChecksumException.getChecksumInstance()
+    }
 
     val errorLocations = findErrorLocations(sigma)
+    val errorPositions = IntArray(errorLocations.size) {
+      received.size - 1 - field.log(errorLocations[it])
+    }
+    if (errorPositions.any { it < 0 }) {
+      throw ChecksumException.getChecksumInstance()
+    }
     val errorMagnitudes = findErrorMagnitudes(omega, sigma, errorLocations)
 
-    for (j in errorLocations.indices) {
-      val position = received.size - 1 - field.log(errorLocations[j])
-      if (position < 0) {
-        throw ChecksumException.getChecksumInstance()
+    var correctedCount = 0
+    for (j in errorPositions.indices) {
+      // An erased codeword can have the right value by chance
+      if (errorMagnitudes[j] != 0) {
+        received[errorPositions[j]] = field.subtract(received[errorPositions[j]], errorMagnitudes[j])
+        correctedCount++
       }
-      received[position] = field.subtract(received[position], errorMagnitudes[j])
     }
-    return errorLocations.size
+    return correctedCount
   }
 
-  private fun runEuclideanAlgorithm(a: ModulusPoly, b: ModulusPoly, R: Int): Array<ModulusPoly> {
-    // Assume a's degree is >= b's
-    var a = a
-    var b = b
-    if (a.getDegree() < b.getDegree()) {
-      val temp = a
-      a = b
-      b = temp
+  /** The remainder of the division by x^power */
+  private fun modXPower(poly: ModulusPoly, power: Int): ModulusPoly {
+    val coefficients = poly.getCoefficients()
+    return if (coefficients.size <= power) {
+      poly
+    } else {
+      ModulusPoly(field, coefficients.copyOfRange(coefficients.size - power, coefficients.size))
     }
+  }
 
+  private fun runEuclideanAlgorithm(a: ModulusPoly,
+                                    b: ModulusPoly,
+                                    R: Int,
+                                    numErasures: Int,
+                                    capacity: Int): Array<ModulusPoly> {
+    // a is x^R, and b is the syndrome polynomial with a lower degree
     var rLast = a
     var r = b
     var tLast = field.getZero()
     var t = field.getOne()
 
-    // Run Euclidean algorithm until r's degree is less than R/2
-    while (r.getDegree() >= R / 2) {
+    // Run Euclidean algorithm until r's degree is less than (R + numErasures) / 2
+    while (!r.isZero() && 2 * r.getDegree() >= R + numErasures) {
       val rLastLast = rLast
       val tLastLast = tLast
       rLast = r
       tLast = t
 
       // Divide rLastLast by rLast, with quotient in q and remainder in r
-      if (rLast.isZero()) {
-        // Oops, Euclidean algorithm already terminated?
-        throw ChecksumException.getChecksumInstance()
-      }
       r = rLastLast
       var q = field.getZero()
       val denominatorLeadingTerm = rLast.getCoefficient(rLast.getDegree())
@@ -136,7 +170,11 @@ internal class ErrorCorrection {
         r = r.subtract(rLast.multiplyByMonomial(degreeDiff, scale))
       }
 
-      t = q.multiply(tLast).subtract(tLastLast).negative()
+      t = tLastLast.subtract(q.multiply(tLast))
+    }
+
+    if (2 * t.getDegree() + numErasures > capacity) {
+      throw ChecksumException.getChecksumInstance()
     }
 
     val sigmaTildeAtZero = t.getCoefficient(0)
@@ -145,9 +183,7 @@ internal class ErrorCorrection {
     }
 
     val inverse = field.inverse(sigmaTildeAtZero)
-    val sigma = t.multiply(inverse)
-    val omega = r.multiply(inverse)
-    return arrayOf(sigma, omega)
+    return arrayOf(t.multiply(inverse), r.multiply(inverse))
   }
 
   private fun findErrorLocations(errorLocator: ModulusPoly): IntArray {

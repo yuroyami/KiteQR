@@ -34,7 +34,6 @@ object PDF417ScanningDecoder {
 
   private const val CODEWORD_SKEW_SIZE = 2
 
-  private const val MAX_ERRORS = 3
   private const val MAX_EC_CODEWORDS = 512
   private val errorCorrection = ErrorCorrection()
 
@@ -575,10 +574,9 @@ object PDF417ScanningDecoder {
    * @throws ChecksumException if error correction fails
    */
   private fun correctErrors(codewords: IntArray, erasures: IntArray?, numECCodewords: Int): Int {
-    if (erasures != null &&
-      erasures.size > numECCodewords / 2 + MAX_ERRORS ||
-      numECCodewords < 0 ||
-      numECCodewords > MAX_EC_CODEWORDS
+    if (numECCodewords < 2 ||
+      numECCodewords > MAX_EC_CODEWORDS ||
+      (erasures != null && erasures.size > numECCodewords - 2)
     ) {
       // Too many errors or EC Codewords is corrupted
       throw ChecksumException.getChecksumInstance()

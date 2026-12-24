@@ -21,6 +21,7 @@
 
 package io.github.yuroyami.kiteqr.pdf417.encoder
 
+import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 import io.github.yuroyami.kiteqr.WriterException
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
 import kotlin.math.abs
@@ -124,6 +125,11 @@ class PDF417 {
     val highLevel = PDF417HighLevelEncoder.encodeHighLevel(msg, compaction, encoding, autoECI)
     val sourceCodeWords = highLevel.length
 
+    if (sourceCodeWords + errorCorrectionCodeWords + 1 > PDF417Common.MAX_CODEWORDS_IN_BARCODE) { // +1 for symbol length CW
+      throw WriterException(
+          "Encoded message contains too many code words, message too big (" + msg.length + " bytes)")
+    }
+
     val dimension = determineDimensions(minCols, maxCols, minRows, maxRows,
         sourceCodeWords, errorCorrectionCodeWords)
 
@@ -133,10 +139,6 @@ class PDF417 {
     val pad = getNumberOfPadCodewords(sourceCodeWords, errorCorrectionCodeWords, cols, rows)
 
     //2. step: construct data codewords
-    if (sourceCodeWords + errorCorrectionCodeWords + 1 > 929) { // +1 for symbol length CW
-      throw WriterException(
-          "Encoded message contains too many code words, message too big (" + msg.length + " bytes)")
-    }
     val n = sourceCodeWords + pad + 1
     val sb = StringBuilder(n)
     sb.append(n.toChar())
@@ -267,6 +269,12 @@ class PDF417 {
       logic.addBar(last, width)
     }
 
+    /** A symbol has at most 30 columns, 90 rows and 928 codewords. */
+    private fun isAllowedSize(cols: Int, rows: Int): Boolean {
+      return cols <= 30 && rows <= PDF417Common.MAX_ROWS_IN_BARCODE &&
+          cols * rows <= PDF417Common.MAX_CODEWORDS_IN_BARCODE
+    }
+
     /**
      * Determine optimal nr of columns and rows for the specified number of
      * codewords.
@@ -298,7 +306,7 @@ class PDF417 {
           break
         }
 
-        if (rows > maxRows) {
+        if (rows > maxRows || !isAllowedSize(cols, rows)) {
           cols++
           continue
         }
@@ -319,8 +327,8 @@ class PDF417 {
       // Handle case when min values were larger than necessary
       if (dimension == null) {
         val rows = calculateNumberOfRows(sourceCodeWords, errorCorrectionCodeWords, currentCol)
-        if (rows < minRows) {
-          dimension = intArrayOf(minCols, minRows)
+        if (rows < minRows && isAllowedSize(currentCol, minRows)) {
+          dimension = intArrayOf(currentCol, minRows)
         }
       }
 

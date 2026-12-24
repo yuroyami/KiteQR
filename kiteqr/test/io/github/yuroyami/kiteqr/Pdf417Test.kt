@@ -6,10 +6,15 @@ package io.github.yuroyami.kiteqr
 import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.multi.ByQuadrantReader
 import io.github.yuroyami.kiteqr.multi.GenericMultipleBarcodeReader
+import io.github.yuroyami.kiteqr.multi.MultipleBarcodeReader
 import io.github.yuroyami.kiteqr.pdf417.PDF417Reader
 import io.github.yuroyami.kiteqr.pdf417.PDF417Writer
+import io.github.yuroyami.kiteqr.pdf417.encoder.Compaction
+import io.github.yuroyami.kiteqr.pdf417.encoder.Dimensions
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class Pdf417Test {
@@ -68,5 +73,129 @@ class Pdf417Test {
         assertEquals("This is PDF417", multiple.single().getText())
         val quadrant = ByQuadrantReader(MultiFormatReader()).decode(cutSymbol(600, 240, 300, 160))
         assertEquals("This is PDF417", quadrant.getText())
+    }
+
+    private fun readBack(text: String, vararg hints: Pair<EncodeHintType, Any>): String? =
+        PDF417Reader().decode(bitmapOf(write(text, *hints), scale = 3)).getText()
+
+    @Test
+    fun compaction_modes_refuse_what_they_cannot_encode() {
+        val numeric = EncodeHintType.PDF417_COMPACTION to Compaction.NUMERIC
+        val text = EncodeHintType.PDF417_COMPACTION to Compaction.TEXT
+        val byte = EncodeHintType.PDF417_COMPACTION to Compaction.BYTE
+        val autoEci = EncodeHintType.PDF417_AUTO_ECI to true
+        val latin1 = EncodeHintType.CHARACTER_SET to "ISO-8859-1"
+        assertEquals("12345678901234567890", readBack("12345678901234567890", numeric))
+        assertEquals("12345678901234567890", readBack("12345678901234567890", numeric, autoEci))
+        for (t in listOf("2026-12-24", "123A", "12 34", "1.5")) assertFailsWith<WriterException>(t) { write(t, numeric) }
+        assertEquals("Some text,\r\n\tand more: 1.5", readBack("Some text,\r\n\tand more: 1.5", text))
+        for (t in listOf("a\u0001b", "(01)04912345123459\u001D(10)A1", "\u007F")) assertFailsWith<WriterException> { write(t, text) }
+        assertEquals("5 \u00E9", readBack("5 \u00E9", byte, latin1))
+        assertFailsWith<WriterException> { write("5 \u20AC", byte, latin1) }
+    }
+
+    @Test
+    fun utf16_character_set() {
+        val hint = EncodeHintType.CHARACTER_SET to "UTF-16BE"
+        for (text in listOf("Hello", "12345678901234567890", "\u4F60\u5979 and 5 \u20AC")) {
+            assertEquals(text, readBack(text, hint))
+            assertEquals(text, readBack(text, hint, EncodeHintType.PDF417_AUTO_ECI to true))
+        }
+    }
+
+    @Test
+    fun auto_eci_after_punctuation() {
+        for (text in listOf("12;;;\u4F60\u5979\u4F60\u5979", "12;;\u4F60\u5979\u4F60\u5979")) assertEquals(text, autoEci(text))
+    }
+
+    @Test
+    fun dimensions_have_a_limit() {
+        fun size(cols: Int, rows: Int) = EncodeHintType.PDF417_DIMENSIONS to Dimensions(cols, cols, rows, rows)
+        assertEquals("ABC", readBack("ABC", size(29, 32))) // 928 codewords, the maximum
+        assertFailsWith<WriterException> { write("ABC", size(30, 32)) }
+        assertFailsWith<WriterException> { write("ABC", size(30, 31)) }
+    }
+
+    /** Draws [symbols] at 3 pixels per module into a white picture, below each other, 60 pixels apart. */
+    private fun sheet(vararg symbols: BitMatrix, top: Int = 40): BitMatrix {
+        val picture = BitMatrix(symbols.maxOf { it.getWidth() } * 3 + 80, symbols.sumOf { it.getHeight() * 3 + 60 } + 80)
+        var y0 = top
+        for (m in symbols) {
+            for (y in 0 until m.getHeight() * 3) for (x in 0 until m.getWidth() * 3) {
+                if (y0 + y >= 0 && m.get(x / 3, y / 3)) picture.set(40 + x, y0 + y)
+            }
+            y0 += m.getHeight() * 3 + 60
+        }
+        return picture
+    }
+
+    private fun read(picture: BitMatrix) = PDF417Reader().decode(bitmapOf(picture, scale = 1, quiet = 0)).getText()
+
+    private fun readAll(picture: BitMatrix, reader: MultipleBarcodeReader = PDF417Reader()) =
+        reader.decodeMultiple(bitmapOf(picture, scale = 1, quiet = 0)).map { it.getText() }
+
+    @Test
+    fun one_damaged_symbol_of_several() {
+        val picture = sheet(write("FIRST SYMBOL 11111"), write("SECOND SYMBOL 22222"), write("THIRD SYMBOL 33333"))
+        assertEquals(listOf("FIRST SYMBOL 11111", "SECOND SYMBOL 22222", "THIRD SYMBOL 33333"), readAll(picture))
+        val h = write("FIRST SYMBOL 11111").getHeight() * 3
+        for (y in 45 until 35 + h) for (x in 110 until 260) picture.unset(x, y)
+        assertEquals(listOf("SECOND SYMBOL 22222", "THIRD SYMBOL 33333"), readAll(picture))
+        assertEquals("SECOND SYMBOL 22222", read(picture))
+    }
+
+    @Test
+    fun cut_symbol_does_not_hide_the_next_one() {
+        val first = write("FIRST SYMBOL")
+        for (rows in listOf(0, 1, 5, 9, 10, 20, 30)) {
+            val picture = sheet(first, write("SECOND SYMBOL"), top = rows - first.getHeight() * 3)
+            assertEquals("SECOND SYMBOL", read(picture), "$rows rows")
+            assertEquals(listOf("SECOND SYMBOL"), readAll(picture), "$rows rows")
+        }
+        val all = readAll(sheet(first, write("SECOND SYMBOL")), GenericMultipleBarcodeReader(MultiFormatReader()))
+        assertEquals(setOf<String?>("FIRST SYMBOL", "SECOND SYMBOL"), all.toSet())
+    }
+
+    @Test
+    fun points_of_a_turned_symbol() {
+        val picture = BitMatrix(900, 700)
+        val symbol = sheet(write("Turned symbol"))
+        for (y in 0 until symbol.getHeight()) for (x in 0 until symbol.getWidth()) if (symbol.get(x, y)) picture.set(x, y)
+        for (rotation in listOf(0, 90, 180, 270)) {
+            val turned = picture.clone().also { it.rotate(rotation) }
+            val (left, top, width, height) = turned.getEnclosingRectangle()!!.toList()
+            val points = MultiFormatReader().decode(bitmapOf(turned, scale = 1, quiet = 0)).getResultPoints()!!
+            assertEquals(8, points.size)
+            // The points lie at the edges of the symbol, or inside it, and reach over its whole length
+            for (p in points) {
+                assertTrue(p.getX() >= left - 1 && p.getX() <= left + width && p.getY() >= top - 1 && p.getY() <= top + height,
+                    "$rotation: $p outside $left,$top ${width}x$height")
+            }
+            assertTrue(points.maxOf { it.getX() } - points.minOf { it.getX() } >= width - 4)
+            assertTrue(points.maxOf { it.getY() } - points.minOf { it.getY() } >= height - 4)
+        }
+    }
+
+    /** Level 0 can only detect errors. Correcting one with it gave a wrong text now and then. */
+    @Test
+    fun damaged_symbols_are_not_read_wrong() {
+        val random = Random(3)
+        for (level in 0..2) {
+            var read = 0
+            repeat(60) {
+                val text = CharArray(27) { "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".random(random) }.concatToString()
+                val picture = sheet(write(text, EncodeHintType.ERROR_CORRECTION to level))
+                val x0 = random.nextInt(100, picture.getWidth() - 150)
+                val y0 = random.nextInt(40, picture.getHeight() - 140)
+                for (y in y0 until y0 + 30) for (x in x0 until x0 + 40) picture.unset(x, y)
+                try {
+                    assertEquals(text, read(picture))
+                    read++
+                } catch (e: ReaderException) {
+                    // not read is fine
+                }
+            }
+            if (level == 2) assertTrue(read > 30, "$read of 60")
+        }
     }
 }

@@ -24,6 +24,7 @@ import io.github.yuroyami.kiteqr.DecodeHintType
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.Reader
+import io.github.yuroyami.kiteqr.ReaderException
 import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.ResultMetadataType
 import io.github.yuroyami.kiteqr.ResultPoint
@@ -53,7 +54,16 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
   }
 
   override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
-    val result = decode(image, hints, false)
+    val result = try {
+      decode(image, hints, false)
+    } catch (e: ReaderException) {
+      // The first symbol cannot be read, perhaps because the image cuts it off. There may be more.
+      try {
+        decode(image, hints, true)
+      } catch (ignored: ReaderException) {
+        throw e
+      }
+    }
     if (result.isEmpty()) {
       throw NotFoundException.getNotFoundInstance()
     }
@@ -86,12 +96,19 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
       val results = ArrayList<Result>()
       val detectorResult = Detector.detect(image, hints, multiple)
       for (points in detectorResult.getPoints()) {
-        val decoderResult = PDF417ScanningDecoder.decode(detectorResult.getBits(), points[4], points[5],
-            points[6], points[7], getMinCodewordWidth(points), getMaxCodewordWidth(points))
+        val decoderResult = try {
+          PDF417ScanningDecoder.decode(detectorResult.getBits(), points[4], points[5],
+              points[6], points[7], getMinCodewordWidth(points), getMaxCodewordWidth(points))
+        } catch (e: ReaderException) {
+          if (!multiple) {
+            throw e
+          }
+          continue // the other symbols can still be good
+        }
         // A symbol with only a start or only a stop pattern has only 4 of the 8 points. Leave out the others:
         // the result's array has a non-null element type.
         val result = Result(decoderResult.getText(), decoderResult.getRawBytes(),
-            points.filterNotNull().toTypedArray(), BarcodeFormat.PDF_417)
+            imagePoints(detectorResult, points), BarcodeFormat.PDF_417)
         decoderResult.getECLevel()?.let {
           result.putMetadata(ResultMetadataType.ERROR_CORRECTION_LEVEL, it)
         }
@@ -112,7 +129,24 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
         result.putMetadata(ResultMetadataType.SYMBOLOGY_IDENTIFIER, "]L" + decoderResult.getSymbologyModifier())
         results.add(result)
       }
+      if (results.isEmpty() && detectorResult.getPoints().isNotEmpty()) {
+        throw NotFoundException.getNotFoundInstance()
+      }
       return results.toTypedArray<Result>().ifEmpty { EMPTY_RESULT_ARRAY }
+    }
+
+    /** The points in the original image. The detector gives them in the image as it turned it. */
+    private fun imagePoints(detectorResult: PDF417DetectorResult, points: Array<ResultPoint?>): Array<ResultPoint> {
+      val maxX = detectorResult.getBits().getWidth() - 1
+      val maxY = detectorResult.getBits().getHeight() - 1
+      return points.filterNotNull().map {
+        when (detectorResult.getRotation()) {
+          90 -> ResultPoint(maxY - it.getY(), it.getX())
+          180 -> ResultPoint(maxX - it.getX(), maxY - it.getY())
+          270 -> ResultPoint(it.getY(), maxX - it.getX())
+          else -> it
+        }
+      }.toTypedArray()
     }
 
     private fun getMaxWidth(p1: ResultPoint?, p2: ResultPoint?): Int {

@@ -176,7 +176,7 @@ object Detector {
 
     val result = arrayOfNulls<ResultPoint>(8)
     var minHeight = BARCODE_MIN_HEIGHT
-    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, minRow, startColumn, minHeight, START_PATTERN),
+    copyToResult(result, findFirstStartPattern(matrix, height, width, startRow, startColumn, minHeight),
         INDEXES_START_PATTERN)
 
     if (result[4] != null) {
@@ -188,8 +188,10 @@ object Detector {
         minHeight = max(startPatternHeight * MAX_STOP_PATTERN_HEIGHT_VARIANCE, BARCODE_MIN_HEIGHT.toFloat()).toInt()
       }
     }
-    copyToResult(result, findRowsWithPattern(matrix, height, width, startRow, minRow, startColumn, minHeight, STOP_PATTERN),
-        INDEXES_STOP_PATTERN)
+    val stopPattern = findRowsWithPattern(matrix, height, width, startRow, minRow, startColumn, minHeight, STOP_PATTERN)
+    if (stopPattern[0] != null) {
+      copyToResult(result, stopPattern, INDEXES_STOP_PATTERN)
+    }
     return result
   }
 
@@ -199,6 +201,31 @@ object Detector {
     }
   }
 
+  /**
+   * Finds the first start pattern that is high enough. A lower one, such as the rest of a cut-off symbol at the
+   * image's edge, must not hide a symbol below it.
+   */
+  private fun findFirstStartPattern(matrix: BitMatrix,
+                                    height: Int,
+                                    width: Int,
+                                    startRow: Int,
+                                    startColumn: Int,
+                                    minHeight: Int): Array<ResultPoint?> {
+    var row = startRow
+    while (true) {
+      val rows = findRowsWithPattern(matrix, height, width, row, row, startColumn, minHeight, START_PATTERN)
+      val lastRow = rows[2] ?: return rows // none in the rest of the image
+      if (rows[0] != null) {
+        return rows
+      }
+      row = lastRow.getY().toInt() + 1
+    }
+  }
+
+  /**
+   * @return the ends of the pattern in its first and last row. If the pattern is lower than minHeight, only the
+   *   last row is given, and if there is no pattern, nothing.
+   */
   private fun findRowsWithPattern(matrix: BitMatrix,
                                   height: Int,
                                   width: Int,
@@ -260,7 +287,8 @@ object Detector {
       result[3] = ResultPoint(previousRowLoc[1].toFloat(), stopRow.toFloat())
     }
     if (stopRow - startRow < minHeight) {
-      result.fill(null)
+      result[0] = null
+      result[1] = null
     }
     return result
   }

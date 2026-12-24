@@ -127,18 +127,24 @@ internal class MinimalEncoder
     }
 
     fun addEdges(version: Version, edges: Array<Array<Array<Edge?>>>, from: Int, previous: Edge?) {
+        // A surrogate pair is one character: its halves cannot be encoded on their own
+        val characterLength = ECIEncoderSet.characterLengthAt(stringToEncode, from)
+        val character = stringToEncode.substring(from, from + characterLength)
         var start = 0
         var end = encoders.length()
         val priorityEncoderIndex = encoders.getPriorityEncoderIndex()
-        if (priorityEncoderIndex >= 0 && encoders.canEncode(stringToEncode[from], priorityEncoderIndex)) {
+        if (priorityEncoderIndex >= 0 && encoders.canEncode(character, priorityEncoderIndex)) {
             start = priorityEncoderIndex
             end = priorityEncoderIndex + 1
         }
 
         for (i in start until end) {
-            if (encoders.canEncode(stringToEncode[from], i)) {
-                addEdge(edges, from, Edge(Mode.BYTE, from, i, 1, previous, version))
+            if (encoders.canEncode(character, i)) {
+                addEdge(edges, from, Edge(Mode.BYTE, from, i, characterLength, previous, version))
             }
+        }
+        if (characterLength == 2) {
+            return // only BYTE mode has characters outside the Basic Multilingual Plane
         }
 
         if (canEncode(Mode.KANJI, stringToEncode[from])) {

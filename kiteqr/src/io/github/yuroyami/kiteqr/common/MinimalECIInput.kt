@@ -247,11 +247,13 @@ open class MinimalECIInput : ECIInput {
       previous: InputEdge?,
       fnc1: Int,
     ) {
-      val ch = stringToEncode[from]
+      // A surrogate pair is one character: its halves cannot be encoded on their own
+      val ch = stringToEncode.substring(from, from + ECIEncoderSet.characterLengthAt(stringToEncode, from))
+      val isFNC1 = ch[0].code == fnc1
 
       var start = 0
       var end = encoderSet.length()
-      if (encoderSet.getPriorityEncoderIndex() >= 0 && (ch.code == fnc1 || encoderSet.canEncode(
+      if (encoderSet.getPriorityEncoderIndex() >= 0 && (isFNC1 || encoderSet.canEncode(
           ch,
           encoderSet.getPriorityEncoderIndex(),
         ))
@@ -261,8 +263,8 @@ open class MinimalECIInput : ECIInput {
       }
 
       for (i in start until end) {
-        if (ch.code == fnc1 || encoderSet.canEncode(ch, i)) {
-          addEdge(edges, from + 1, InputEdge(ch, encoderSet, i, previous, fnc1))
+        if (isFNC1 || encoderSet.canEncode(ch, i)) {
+          addEdge(edges, from + ch.length, InputEdge(ch, encoderSet, i, previous, fnc1))
         }
       }
     }
@@ -324,17 +326,17 @@ open class MinimalECIInput : ECIInput {
     }
 
     class InputEdge(
-      c: Char,
+      val c: String, //one character, which is two chars for a surrogate pair
       encoderSet: ECIEncoderSet,
       val encoderIndex: Int, //the encoding of this edge
       val previous: InputEdge?,
       fnc1: Int,
     ) {
-      val c: Char = if (c.code == fnc1) 1000.toChar() else c
+      private val fnc1: Boolean = c[0].code == fnc1
       val cachedTotalSize: Int
 
       init {
-        var size = if (this.c.code == 1000) 1 else encoderSet.encode(c, encoderIndex).size
+        var size = if (this.fnc1) 1 else encoderSet.encode(c, encoderIndex).size
         val previousEncoderIndex = previous?.encoderIndex ?: 0
         if (previousEncoderIndex != encoderIndex) {
           size += COST_PER_ECI
@@ -346,7 +348,7 @@ open class MinimalECIInput : ECIInput {
       }
 
       fun isFNC1(): Boolean {
-        return c.code == 1000
+        return fnc1
       }
     }
   }

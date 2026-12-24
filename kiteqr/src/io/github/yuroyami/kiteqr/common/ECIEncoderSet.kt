@@ -46,11 +46,14 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
     var needUnicodeEncoder = priorityCharset != null && priorityCharset.name.startsWith("UTF")
 
     //Walk over the input string and see if all characters can be encoded with the list of encoders
-    for (i in 0 until stringToEncode.length) {
+    var i = 0
+    while (i < stringToEncode.length) {
       var canEncode = false
+      // A surrogate pair is one character: its halves cannot be encoded on their own
+      val length = characterLengthAt(stringToEncode, i)
+      val c = stringToEncode.substring(i, i + length)
       for (encoder in neededEncoders) {
-        val c = stringToEncode[i]
-        if (c.code == fnc1 || encoder.canEncode(c.toString())) {
+        if (c[0].code == fnc1 || encoder.canEncode(c)) {
           canEncode = true
           break
         }
@@ -59,7 +62,7 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
       if (!canEncode) {
         //for the character at position i we don't yet have an encoder in the list
         for (encoder in ENCODERS) {
-          if (encoder.canEncode(stringToEncode[i].toString())) {
+          if (encoder.canEncode(c)) {
             //Good, we found an encoder that can encode the character. We add him to the list and continue scanning
             //the input
             neededEncoders.add(encoder)
@@ -74,6 +77,7 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
         //Unicode encoder.
         needUnicodeEncoder = true
       }
+      i += length
     }
 
     if (neededEncoders.size == 1 && !needUnicodeEncoder) {
@@ -95,9 +99,9 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
     //Compute priorityEncoderIndex by looking up priorityCharset in encoders
     var priorityEncoderIndexValue = -1
     if (priorityCharset != null) {
-      for (i in encoders.indices) {
-        if (encoders[i] != null && priorityCharset.name == encoders[i]!!.name) {
-          priorityEncoderIndexValue = i
+      for (j in encoders.indices) {
+        if (encoders[j] != null && priorityCharset.name == encoders[j]!!.name) {
+          priorityEncoderIndexValue = j
           break
         }
       }
@@ -133,6 +137,10 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
     return encoder.canEncode(c.toString())
   }
 
+  fun canEncode(s: String, encoderIndex: Int): Boolean {
+    return encoders[encoderIndex]!!.canEncode(s)
+  }
+
   fun encode(c: Char, encoderIndex: Int): ByteArray {
     val encoder = encoders[encoderIndex]!!
     return encoder.encode(c.toString())
@@ -144,6 +152,11 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
   }
 
   companion object {
+    /** @return 2 if a surrogate pair starts at [index], otherwise 1 */
+    internal fun characterLengthAt(s: String, index: Int): Int {
+      return if (s[index].isHighSurrogate() && index + 1 < s.length && s[index + 1].isLowSurrogate()) 2 else 1
+    }
+
     // List of encoders that potentially encode characters not in ISO-8859-1 in one byte.
     private val ENCODERS: List<KiteCharset> = run {
       val names = arrayOf(

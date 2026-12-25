@@ -34,13 +34,6 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 300
     steps:
-      # No KAR of these libraries was uploaded yet. Remove this step after a dry run of the KAR format passes.
-      - name: Refuse a real upload
-        if: ${{ github.event_name == 'release' || !inputs.dry_run }}
-        run: |
-          echo "::error::the KAR format is not proven here yet, so this workflow only allows a dry run"
-          exit 1
-
       # Without this, a missing secret shows only after the long compile.
       - name: Check that the secrets are set
         env:

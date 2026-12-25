@@ -26,8 +26,8 @@ Both artifacts are on Maven Central. See [Getting started](getting-started.md).
 
 | Artifact | What it gives you |
 |---|---|
-| `io.github.yuroyami:kiteqr` | The engine: scan, decode, encode, and SVG + PNG rendering. Pure common, `kotlin-stdlib` only. 22 targets. |
-| `io.github.yuroyami:kiteqr-compose` | The Compose Multiplatform binding: `DrawScope` drawing, `ImageBitmap`, the `QrCode` composable. 7 targets, Android minSdk 24. |
+| `io.github.yuroyami:kiteqr` | The engine: scan, decode, encode, and SVG + PNG rendering. Pure common, `kotlin-stdlib` only. |
+| `io.github.yuroyami:kiteqr-compose` | The Compose Multiplatform binding: `DrawScope` drawing, `ImageBitmap`, the `QrCode` composable. Fewer targets, Android minSdk 24. |
 
 ## Guides
 

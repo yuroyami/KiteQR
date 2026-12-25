@@ -106,8 +106,8 @@ val matrix = Qr.encode(
 Those four parameters are everything the facade offers. For anything else, use
 `QRCodeWriter` or `Encoder` and build the hint map yourself. That covers a fixed
 mask pattern (`EncodeHintType.QR_MASK_PATTERN`), a GS1 payload
-(`EncodeHintType.GS1_FORMAT`), and the byte-mode minimal-encoding optimizer
-(`EncodeHintType.QR_COMPACT`). The minimal encoder stays off unless you set
+(`EncodeHintType.GS1_FORMAT`), and the minimal encoder, which mixes modes for the
+smallest symbol (`EncodeHintType.QR_COMPACT`). The minimal encoder stays off unless you set
 `QR_COMPACT`. `Qr.encode` never sets it, so it uses the ordinary mode chooser.
 
 Numeric, alphanumeric, byte and Kanji modes all work. The test suite encodes
@@ -216,9 +216,10 @@ The `kiteqr` core still depends on the Kotlin standard library only.
 | `EAN_13`, `EAN_8`, `UPC_A`, `UPC_E` | yes | yes |
 | `MAXICODE` | yes | no |
 | `RSS_14`, `RSS_EXPANDED` | yes | no |
-| `UPC_EAN_EXTENSION` | yes | no |
 
-The four read-only formats have no encoder.
+`MAXICODE`, `RSS_14` and `RSS_EXPANDED` have no encoder. `UPC_EAN_EXTENSION` is
+not a format to ask for: the 2 or 5 extra digits next to a UPC or EAN code come
+as `ResultMetadataType.UPC_EAN_EXTENSION` of that code's result.
 
 A barcode names its character set with an ECI code (Extended Channel
 Interpretation). KiteQR covers 27 `CharacterSetECI` entries: the fifteen
@@ -246,7 +247,7 @@ higher.
 | `wasmJs` | browser + Node | browser |
 | `wasmWasi` | Node | no |
 
-That is 22 targets for `kiteqr` and 7 for `kiteqr-compose`. Neither builds
+Neither module builds
 `macosX64`, `tvosX64` or `watchosX64`.
 
 ## Limits
@@ -264,21 +265,18 @@ frame. They have never run against a skewed, blurred or damaged symbol either.
 This is the largest correctness risk in the project. Test KiteQR against your
 own images before you depend on it.
 
-### Tests run on 7 targets, and only locally
+### Tests run on 8 targets, and only locally
 
 The common suite passes on the JVM, Android (host tests), macOS, the iOS
-simulator, JS, wasmJs and wasmWasi. The other 15 targets compile, but no test
-has run on them. The only GitHub Actions workflow builds and deploys the
+simulator, JS, wasmJs and wasmWasi. It also passes on linuxX64. The other targets
+compile, but no test has run on them. The only GitHub Actions workflow builds and deploys the
 documentation. Nothing runs the test suite on a push.
 
 ### Smaller things
 
-- Every `Result` accessor is nullable: `getText()`, `getRawBytes()`,
+- Most `Result` accessors are nullable: `getText()`, `getRawBytes()`,
   `getResultPoints()`, `getBarcodeFormat()` and `getResultMetadata()` all return
   a nullable type.
-- `PDF417HighLevelEncoderTestAdapter` is a public object in `commonMain` whose
-  own KDoc says it exists solely for unit tests. It will ship in the published
-  API until it is made `internal`.
 - Calendar events written in local time (no trailing `Z`) are read as UTC,
   because common Kotlin has no host timezone, and
   `CalendarParsedResult.getDisplayResult()` renders a fixed `yyyy-MM-dd HH:mm:ss`
@@ -300,7 +298,7 @@ Android steps need the Android SDK in `ANDROID_HOME`.
 ```
 
 `./kotlin test` cannot run the JS and wasmWasi tests. This script runs the JS,
-wasmJs and wasmWasi tests in Node:
+wasmJs and wasmWasi tests in Node 24.4 or newer:
 
 ```bash
 python3 .github/scripts/web-tests/run.py

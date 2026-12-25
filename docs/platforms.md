@@ -11,7 +11,7 @@ check both columns.
 
 | Target | `:kiteqr` | `:kiteqr-compose` |
 |---|---|---|
-| `androidTarget` | minSdk 21 | minSdk 24 |
+| `android` | minSdk 21 | minSdk 24 |
 | `jvm` | Java 11 (0.1.0: Java 21) | Java 11 (0.1.0: Java 21) |
 | `iosArm64`, `iosSimulatorArm64` | yes | yes |
 | `iosX64` | yes | no |
@@ -20,12 +20,11 @@ check both columns.
 | `watchosArm64`, `watchosSimulatorArm64`, `watchosDeviceArm64` | yes | no |
 | `linuxX64`, `linuxArm64`, `mingwX64` | yes | no |
 | `androidNativeArm32`, `androidNativeArm64`, `androidNativeX86`, `androidNativeX64` | yes | no |
-| `js(IR)` | browser + Node | browser |
+| `js` | browser + Node | browser |
 | `wasmJs` | browser + Node | browser |
 | `wasmWasi` | Node | no |
 
-That is 22 targets for `:kiteqr` and 7 for `:kiteqr-compose`. The Apple targets
-are Arm-only apart from `iosX64`. Neither module builds `macosX64`, `tvosX64` or
+The Apple targets are Arm-only apart from `iosX64`. Neither module builds `macosX64`, `tvosX64` or
 `watchosX64`.
 
 ## What needs a platform
@@ -36,8 +35,5 @@ Only drawing onto a screen. That lives in the opt-in
 ## What has actually been run
 
 Targets being declared is not the same as targets being tested. The test suite
-has only been executed on the JVM. The Kotlin/Native, JS, Wasm and Android
-target tests have never been run in this tree, and no CI workflow runs them
-either. Cross-target compilation is checked with
-`compileCommonMainKotlinMetadata`. Per-target binaries may need the relevant
-Kotlin/Native toolchains on first build.
+has passed on the JVM, Android (host tests), macOS, the iOS simulator, linuxX64,
+JS, wasmJs and wasmWasi. The other targets compile, but no test has run on them.

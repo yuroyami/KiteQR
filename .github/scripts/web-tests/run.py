@@ -21,15 +21,32 @@ ARTIFACTS = ROOT / "build/artifacts/CompiledWebArtifact"
 CACHE = Path.home() / ("Library/Caches/JetBrains/Kotlin" if sys.platform == "darwin" else ".cache/JetBrains/Kotlin")
 
 
-def node():
-    """Node from PATH, else the one the Kotlin Toolchain downloaded."""
-    found = shutil.which("node")
-    if found:
-        return found
-    downloaded = sorted(glob.glob(str(CACHE / "extract.cache/*node-v*/bin/node")))
-    if downloaded:
-        return downloaded[-1]
-    raise RuntimeError(f"No node executable on PATH or in {CACHE}")
+MIN_NODE = (24, 4)  # the wasmWasi tests call wasi.finalizeBindings, which came with it
+
+
+def node_version(executable):
+    text = subprocess.run([executable, "--version"], capture_output=True, text=True).stdout
+    match = re.match(r"v(\d+)\.(\d+)", text)
+    return (int(match[1]), int(match[2])) if match else (0, 0)
+
+
+def node(platforms):
+    """Node from PATH, else the newest one the Kotlin Toolchain downloaded."""
+    found = {}
+    on_path = shutil.which("node")
+    if on_path:
+        found[on_path] = node_version(on_path)
+        if found[on_path] >= MIN_NODE:
+            return on_path
+    for downloaded in glob.glob(str(CACHE / "extract.cache/*node-v*/bin/node")):
+        found[downloaded] = node_version(downloaded)
+    if not found:
+        raise RuntimeError(f"No node executable on PATH or in {CACHE}")
+    newest = max(found, key=found.get)
+    if found[newest] < MIN_NODE and "wasmWasi" in platforms:
+        versions = ", ".join(f"{path} is {major}.{minor}" for path, (major, minor) in found.items())
+        raise RuntimeError(f"The wasmWasi tests need Node {MIN_NODE[0]}.{MIN_NODE[1]} or newer: {versions}")
+    return newest
 
 
 def run(*args, capture=False, env=None):
@@ -58,14 +75,15 @@ def wasm_tests(module, platform, executable):
     # kotlin-test for Wasm reports in the TeamCity service message format.
     output = result.stdout
     finished = len(re.findall(r"##teamcity\[testFinished ", output))
-    failed = re.findall(r"##teamcity\[testFailed name='([^']*)' message='([^']*)'", output)
+    failed = re.findall(r"##teamcity\[testFailed name='((?:\|.|[^'|])*)' message='((?:\|.|[^'|])*)'", output)
+    failures = output.count("##teamcity[testFailed ")  # also the ones that the expression above does not match
     ignored = len(re.findall(r"##teamcity\[testIgnored ", output))
     for name, message in failed:
         print(f"Failed {name}: {message}", flush=True)
-    print(f"{module} {platform}: {finished - len(failed)} passed, {len(failed)} failed, {ignored} ignored", flush=True)
+    print(f"{module} {platform}: {finished - failures} passed, {failures} failed, {ignored} ignored", flush=True)
     if result.returncode != 0 or finished == 0:
         print(output[-4000:], flush=True)
-    if result.returncode != 0 or failed or finished == 0:
+    if result.returncode != 0 or failures or finished == 0:
         raise RuntimeError(f"{platform} tests of {module} failed")
 
 
@@ -75,7 +93,7 @@ def main():
                         help="run one platform; repeat it for more (default: all three)")
     args = parser.parse_args()
     platforms = args.platform or PLATFORMS
-    executable = node()
+    executable = node(platforms)
     for module in MODULES:
         for platform in platforms:
             if platform == "js":

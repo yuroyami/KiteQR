@@ -37,10 +37,19 @@ Those four arguments are everything `Qr.encode` exposes. For anything else, use
 | Hint | Effect |
 |---|---|
 | `QR_MASK_PATTERN` | Pins the mask (0..7) instead of letting the encoder score them. |
-| `QR_COMPACT` | Switches to byte mode and runs `MinimalEncoder`. |
+| `QR_COMPACT` | Runs `MinimalEncoder`, which mixes modes for the smallest symbol. `QRCode.getMode()` then says `BYTE`. |
 | `GS1_FORMAT` | Encodes a GS1 payload. |
 | `ERROR_CORRECTION` | EC level. `QRCodeWriter` defaults to `L`, where `Qr.encode` defaults to `M`. |
-| `MARGIN` | Quiet zone, in modules, for the writers that scale. |
+| `MARGIN` | Quiet zone. The unit depends on the writer, see below. |
+
+`MARGIN` is not the same for every writer:
+
+| Writer | `MARGIN` |
+|---|---|
+| QR | Modules on each side. Default 4. |
+| 1D formats | Modules of both sides together: 10 gives 5 on the left and 5 on the right. |
+| PDF417 | Output pixels on each side, whatever the module size. Default 30. |
+| Data Matrix, Aztec | Ignored. These writers add no quiet zone. |
 
 `MinimalEncoder` is the optimizer that searches for the smallest encoding. It
 runs only when `QR_COMPACT` is set. `Qr.encode` never sets it, so the facade

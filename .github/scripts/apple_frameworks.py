@@ -67,10 +67,10 @@ def module_klib(module, platform):
 def dependency_klibs(module, platform):
     """Klibs of the module's dependencies on one platform, as `./kotlin show dependencies` resolves them."""
     tree = run("./kotlin", "show", "dependencies", "-m", module, "-p", platform, capture=True)
-    klibs = {}
+    klibs = {}  # (Maven group, or None for a module of this project, library name) -> klib
     for name in re.findall(r"─── Module (\S+)", tree):
         if name != module:
-            klibs[name] = module_klib(name, platform)
+            klibs[None, name] = module_klib(name, platform)
     suffix = platform.lower()
     # "a -> b" means the build resolved version b. A folder can hold cinterop klibs next to the main one.
     pattern = rf"([\w.\-]+):([\w.\-]+)-{suffix}:([\w.\-]+)(?: -> ([\w.\-]+))?"
@@ -82,7 +82,9 @@ def dependency_klibs(module, platform):
             raise RuntimeError(f"No klib for {group}:{artifact}-{suffix}:{version} in {jar_dir}")
         for klib in files:
             name = klib.name.removesuffix(".klib").removeprefix(f"{artifact}-{suffix}-{version}")
-            klibs[artifact + name] = klib
+            # Two groups can use the same artifact name, such as androidx.compose.runtime
+            # and org.jetbrains.compose.runtime.
+            klibs[group, artifact + name] = klib
     return klibs
 
 
@@ -93,14 +95,15 @@ def link(name, spec, platform, build_type, compiler):
     shutil.rmtree(out_dir / f"{name}.framework", ignore_errors=True)
     out_dir.mkdir(parents=True, exist_ok=True)
     deps = dependency_klibs(module, platform)
-    missing = [e for e in spec["export"] if e not in deps]
+    exports = {e: [klib for (_, library), klib in deps.items() if library == e] for e in spec["export"]}
+    missing = [e for e, klibs in exports.items() if not klibs]
     if missing:
         raise RuntimeError(f"{name} exports {missing}, which {module} does not depend on for {platform}")
     args = [compiler, "-produce", "framework", "-target", target, "-o", out_dir / name,
             f"-Xinclude={module_klib(module, platform)}", "-Xexport-kdoc"]
     for library in deps.values():
         args += ["-library", library]
-    args += [f"-Xexport-library={deps[e]}" for e in spec["export"]]
+    args += [f"-Xexport-library={klib}" for klibs in exports.values() for klib in klibs]
     args += ["-g"] if build_type == "debug" else ["-opt"]
     run(*args)
     return out_dir / f"{name}.framework"

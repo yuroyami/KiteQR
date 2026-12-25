@@ -247,3 +247,4 @@ plugins:
     # `./kotlin do dokkaSite` merges the pages of these modules into build/dokka/html.
     siteName: KiteQR
     siteModules: [ kiteqr, kiteqr-compose ]
+    siteIncludes: [ ../kiteqr-compose/Module.md ]

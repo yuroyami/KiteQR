@@ -65,8 +65,13 @@ dependencies:
   - io.github.yuroyami:kiteqr-compose:0.2.0
 ```
 
-The core's only dependency is `kotlin-stdlib`. The same artifact works in a
-plain Android or JVM project. You do not have to be using Kotlin Multiplatform.
+A multiplatform project needs Kotlin 2.5.0 or newer with Gradle, or Kotlin
+Toolchain 0.15.0 or newer. Older versions cannot read the Kotlin Archive format
+(KAR) of these libraries.
+
+The core's only dependency is `kotlin-stdlib`. It also works in a plain Android
+or JVM project. If such a project uses an older Kotlin version, depend on
+`kiteqr-android` or `kiteqr-jvm` directly.
 
 On the JVM, KiteQR needs Java 11 or newer. If you come from 0.1.0, read the
 [changelog](CHANGELOG.md) first: some results and exceptions are different.

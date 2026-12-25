@@ -13,6 +13,10 @@ in some codes.
 - The JVM artifacts need Java 11. 0.1.0 needed Java 21.
 - `watchosArm32` is gone, because Kotlin 2.5.0 no longer builds it.
 - The libraries are built with Kotlin 2.5.0, and `kiteqr-compose` with Compose Multiplatform 1.13.0.
+- Both libraries use the Kotlin Archive format (KAR): one file holds the common code and all native, JS and Wasm
+  targets. Multiplatform projects need Kotlin 2.5.0 or newer with Gradle, or Kotlin Toolchain 0.15.0 or newer.
+- The artifacts of single native, JS and Wasm targets, such as `kiteqr-iosarm64` and `kiteqr-js`, are gone. Depend on
+  `kiteqr` or `kiteqr-compose` instead. The artifacts that end in `-jvm` and `-android` stay.
 
 **Exceptions**
 

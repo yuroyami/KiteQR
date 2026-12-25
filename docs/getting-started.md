@@ -14,9 +14,13 @@ kotlin {
 }
 ```
 
+A multiplatform project needs Kotlin 2.5.0 or newer with Gradle, or Kotlin
+Toolchain 0.15.0 or newer.
+
 The core has a single transitive dependency, `kotlin-stdlib`. It also works in a
 plain Android or JVM project. Add it to your normal `dependencies { }` block.
-On the JVM, it needs Java 11 or newer.
+If such a project uses an older Kotlin version, depend on `kiteqr-android` or
+`kiteqr-jvm` directly. On the JVM, KiteQR needs Java 11 or newer.
 
 ## Generate a QR code
 

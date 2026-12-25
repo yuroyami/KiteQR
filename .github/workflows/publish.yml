@@ -34,6 +34,14 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 300
     steps:
+      # The next release uses the Kotlin Archive (KAR) format, and this workflow still builds the standard one.
+      # Remove this step in the change that makes the workflow build KAR files.
+      - name: Refuse an upload in the standard format
+        if: ${{ github.event_name == 'release' || !inputs.dry_run }}
+        run: |
+          echo "::error::this workflow does not build the KAR format yet, so it only allows a dry run"
+          exit 1
+
       # Without this, a missing secret shows only after the long compile.
       - name: Check that the secrets are set
         env:

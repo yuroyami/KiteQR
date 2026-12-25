@@ -236,6 +236,32 @@ test-settings@wasmWasi:
     freeCompilerArgs: [ -Xir-module-name=kiteqr_test ]
 
 plugins:
+  # The images of the ported ZXing tests. The revision is the one the tests in `test` were ported from.
+  zxing-corpus:
+    enabled: true
+    revision: 33dfdefcb35576612841e614d44ba9edc9aee2b5
+    blackboxFiles: 2403
+    packageName: io.github.yuroyami.kiteqr
+    # Slow targets read the first image of each suite, plus the middle one of suites with more than 20.
+    # KiteQR and ZXing cannot read these picks in every rotation, so another image stands in.
+    subsetReplacements:
+      aztec-2/12.png: aztec-2/02.png
+      ean13-2/01.png: ean13-2/06.png
+      ean13-4/01.png: ean13-4/02.png
+      ean13-4/12.png: ean13-4/13.png
+      falsepositives/01.png: falsepositives/02.png
+      falsepositives-2/13.png: falsepositives-2/14.png
+      qrcode-2/25.png: qrcode-2/26.png
+      qrcode-3/22.png: qrcode-3/24.png
+      rss14-2/1.png: rss14-2/13.png
+      rss14-2/20.png: rss14-2/24.png
+      upca-1/1.png: upca-1/11.png
+      upca-1/20.png: upca-1/21.png
+      upca-2/01.png: upca-2/03.png
+      upca-3/01.png: upca-3/12.png
+      upca-3/11.png: upca-3/15.png
+      upca-4/1.png: upca-4/11.png
+      upca-5/01.png: upca-5/03.png
   dokka:
     enabled: true
     moduleName: kiteqr

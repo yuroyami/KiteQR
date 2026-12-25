@@ -1,0 +1,14 @@
+product: jvm/amper-plugin
+
+description: Fetches the ZXing test images at a pinned revision for the image tests.
+
+pluginInfo:
+  settingsClass: io.github.yuroyami.buildplugins.corpus.CorpusSettings
+
+settings:
+  jvm:
+    jdk:
+      version: 25
+    release: 25
+  kotlin:
+    version: 2.5.0

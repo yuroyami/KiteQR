@@ -1,8 +1,10 @@
 modules:
   - build-plugins/dokka
+  - build-plugins/zxing-corpus
   - kiteqr
   - kiteqr-compose
   - sample
 
 plugins:
   - //build-plugins/dokka
+  - //build-plugins/zxing-corpus

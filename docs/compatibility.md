@@ -7,6 +7,8 @@ the places where it does not, and explains why.
 
 Automated tests check these results:
 
+- **ZXing's own tests.** The tests of ZXing `core` and its test images run against KiteQR, with ZXing's thresholds.
+  `CONTRIBUTING.md` in the repository lists the few places where a test had to change.
 - **Charsets.** Every charset table is validated against the JVM's own
   `java.nio.charset` codecs. The check encodes across the whole Basic
   Multilingual Plane, and decodes every one- and two-byte sequence, broken ones

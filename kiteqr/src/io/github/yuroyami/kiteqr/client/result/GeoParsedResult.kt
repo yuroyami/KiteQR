@@ -85,9 +85,16 @@ class GeoParsedResult internal constructor(
     }
 
     private companion object {
-        /** [value] without an exponent, which a geo URI cannot have. */
+        /**
+         * [value] without an exponent, which a geo URI cannot have, and always with a decimal point:
+         * JavaScript writes 1.0 as "1", the other targets do not.
+         */
         fun plain(value: Double): String {
-            val text = value.toString()
+            val text = withoutExponent(value.toString())
+            return if ('.' in text) text else "$text.0"
+        }
+
+        private fun withoutExponent(text: String): String {
             val e = text.indexOfFirst { it == 'e' || it == 'E' }
             if (e < 0) {
                 return text

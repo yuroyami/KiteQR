@@ -34,6 +34,14 @@ Only drawing onto a screen. That lives in the opt-in
 
 ## What has actually been run
 
-Targets being declared is not the same as targets being tested. The test suite
-has passed on the JVM, Android (host tests), macOS, the iOS simulator, linuxX64,
-JS, wasmJs and wasmWasi. The other targets compile, but no test has run on them.
+Targets being declared is not the same as targets being tested. The test suite, which includes the tests
+and test images of ZXing, passes on these targets:
+
+| Targets | Images |
+|---|---|
+| `jvm`, `linuxX64` | all |
+| `js` and `wasmJs` in Node | a selection of 80 |
+| `wasmWasi`, `wasmJs` in a browser | none, these targets cannot read files |
+
+The test workflow is set up to run macOS and Windows with all images, and the iOS simulator with the
+selection. The other targets compile, but no test runs on them.

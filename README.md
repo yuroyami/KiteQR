@@ -254,25 +254,21 @@ Neither module builds
 
 ## Limits
 
-### The detector has never been tested on a photograph
+### No phone camera has been tested
 
-The detection code has only ever been tested on images this library rendered
-itself, never on photos. There are 88 tests over about 46,500 lines of code.
-Every image test encodes a matrix, renders it, and reads it back. That input is
-pixel-perfect, axis-aligned and evenly lit.
+The test suite reads the 2,403 test files of ZXing, which include photos of
+skewed, blurred and badly lit symbols, and meets ZXing's own thresholds with one
+[recorded exception](CONTRIBUTING.md#tests-ported-from-zxing). ZXing does not
+read every one of those images, and neither does KiteQR. No test uses live camera
+frames, so try KiteQR with your own images before you depend on it.
 
-So `FinderPatternFinder`, `AlignmentPatternFinder`, `WhiteRectangleDetector`,
-`PerspectiveTransform` and `HybridBinarizer` have never run against a camera
-frame. They have never run against a skewed, blurred or damaged symbol either.
-This is the largest correctness risk in the project. Test KiteQR against your
-own images before you depend on it.
+### Not every target runs every test
 
-### Tests run on 8 targets, and only locally
-
-The common suite passes on the JVM, Android (host tests), macOS, the iOS
-simulator, JS, wasmJs and wasmWasi. It also passes on linuxX64. The other targets
-compile, but no test has run on them. The only GitHub Actions workflow builds and deploys the
-documentation. Nothing runs the test suite on a push.
+The JVM and linuxX64 pass with all images. JS and wasmJs in Node pass with a
+selection of 80 images, and wasmWasi and wasmJs in a browser pass without images.
+The [test workflow](.github/workflows/test.yml) is set up to run the macOS,
+Windows and iOS simulator tests too. The other targets compile, but no test runs
+on them.
 
 ### Smaller things
 
@@ -298,6 +294,10 @@ Android steps need the Android SDK in `ANDROID_HOME`.
 ```bash
 ./kotlin test -p jvm
 ```
+
+The first run downloads the ZXing test images with Git. The
+[test workflow](.github/workflows/test.yml) runs the tests on every push and pull
+request, and [CONTRIBUTING.md](CONTRIBUTING.md) explains which target runs what.
 
 `./kotlin test` cannot run the JS and wasmWasi tests. This script runs the JS,
 wasmJs and wasmWasi tests in Node 24.4 or newer:

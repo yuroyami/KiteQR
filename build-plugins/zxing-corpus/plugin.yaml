@@ -1,0 +1,19 @@
+tasks:
+  fetch:
+    action: !io.github.yuroyami.buildplugins.corpus.fetchCorpus
+      settings: ${pluginSettings}
+      # Under build/ of the project, so it is never committed and CI can cache it.
+      corpusDir: ${project.rootDir}/build/zxing-corpus
+      generatedDir: ${taskOutputDir}/kotlin
+
+# The tests need this source, so every build of the tests fetches the images first.
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.fetch.action.generatedDir}
+      fragment:
+        isTest: true
+
+commands:
+  - name: fetchCorpus
+    performedBy: fetch

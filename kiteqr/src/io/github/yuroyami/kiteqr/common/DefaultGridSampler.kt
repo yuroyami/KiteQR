@@ -53,6 +53,8 @@ class DefaultGridSampler : GridSampler() {
     }
     val bits = BitMatrix(dimensionX, dimensionY)
     val points = FloatArray(2 * dimensionX)
+    val width = image.getWidth()
+    val height = image.getHeight()
     for (y in 0 until dimensionY) {
       val max = points.size
       val iValue = y + 0.5f
@@ -66,24 +68,21 @@ class DefaultGridSampler : GridSampler() {
       // Quick check to see if points transformed to something inside the image;
       // sufficient to check the endpoints
       checkAndNudgePoints(image, points)
-      try {
-        var xx = 0
-        while (xx < max) {
-          if (image.get(points[xx].toInt(), points[xx + 1].toInt())) {
-            // Black(-ish) pixel
-            bits.set(xx / 2, y)
-          }
-          xx += 2
+      var xx = 0
+      while (xx < max) {
+        val imageX = points[xx].toInt()
+        val imageY = points[xx + 1].toInt()
+        // If the finder patterns are misidentified, the resulting transform can get "twisted" such
+        // that it maps a straight line of points to a set of points whose endpoints are in bounds,
+        // but others are not.
+        if (imageX < 0 || imageX >= width || imageY < 0 || imageY >= height) {
+          throw NotFoundException.getNotFoundInstance()
         }
-      } catch (aioobe: IndexOutOfBoundsException) {
-        // This feels wrong, but, sometimes if the finder patterns are misidentified, the resulting
-        // transform gets "twisted" such that it maps a straight line of points to a set of points
-        // whose endpoints are in bounds, but others are not. There is probably some mathematical
-        // way to detect this about the transformation that I don't know yet.
-        // This results in an ugly runtime exception despite our clever checks above -- can't have
-        // that. We could check each point's coordinates but that feels duplicative. We settle for
-        // catching and wrapping ArrayIndexOutOfBoundsException.
-        throw NotFoundException.getNotFoundInstance()
+        if (image.get(imageX, imageY)) {
+          // Black(-ish) pixel
+          bits.set(xx / 2, y)
+        }
+        xx += 2
       }
     }
     return bits

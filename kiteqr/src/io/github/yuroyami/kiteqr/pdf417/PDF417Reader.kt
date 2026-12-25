@@ -32,6 +32,7 @@ import io.github.yuroyami.kiteqr.multi.MultipleBarcodeReader
 import io.github.yuroyami.kiteqr.pdf417.decoder.PDF417ScanningDecoder
 import io.github.yuroyami.kiteqr.pdf417.detector.Detector
 import io.github.yuroyami.kiteqr.pdf417.detector.PDF417DetectorResult
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -53,7 +54,7 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
     return decode(image, null)
   }
 
-  override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+  override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
     val result = try {
       decode(image, hints, false)
     } catch (e: ReaderException) {
@@ -74,14 +75,18 @@ class PDF417Reader : Reader, MultipleBarcodeReader {
     return decodeMultiple(image, null)
   }
 
-  override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> {
-    try {
-      return decode(image, hints, true)
+  override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> = withOwnStackTrace {
+    val results = try {
+      decode(image, hints, true)
     } catch (ignored: FormatException) {
       throw NotFoundException.getNotFoundInstance()
     } catch (ignored: ChecksumException) {
       throw NotFoundException.getNotFoundInstance()
     }
+    if (results.isEmpty()) {
+      throw NotFoundException.getNotFoundInstance()
+    }
+    return results
   }
 
   override fun reset() {

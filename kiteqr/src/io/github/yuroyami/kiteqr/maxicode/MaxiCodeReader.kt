@@ -28,6 +28,7 @@ import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.maxicode.decoder.Decoder
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 import kotlin.math.min
 
 /**
@@ -49,7 +50,7 @@ class MaxiCodeReader : Reader {
     return decode(image, null)
   }
 
-  override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+  override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
     // Note that MaxiCode reader effectively always assumes PURE_BARCODE mode
     // and can't detect it in an image
     val bits = extractPureBits(image.getBlackMatrix())

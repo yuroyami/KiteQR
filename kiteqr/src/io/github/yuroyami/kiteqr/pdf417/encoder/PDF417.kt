@@ -25,6 +25,7 @@ import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 import io.github.yuroyami.kiteqr.WriterException
 import io.github.yuroyami.kiteqr.common.charset.KiteCharset
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Top-level class for the logic part of the PDF417 implementation.
@@ -49,7 +50,7 @@ class PDF417 {
     minCols = 2
     maxCols = 30
     maxRows = 30
-    minRows = 2
+    minRows = MIN_ROWS
   }
 
   fun getBarcodeMatrix(): BarcodeMatrix {
@@ -163,13 +164,13 @@ class PDF417 {
    * @param maxCols maximum allowed columns
    * @param minCols minimum allowed columns
    * @param maxRows maximum allowed rows
-   * @param minRows minimum allowed rows
+   * @param minRows minimum allowed rows. A symbol has 3 rows or more, so a smaller number counts as 3.
    */
   fun setDimensions(maxCols: Int, minCols: Int, maxRows: Int, minRows: Int) {
     this.maxCols = maxCols
     this.minCols = minCols
     this.maxRows = maxRows
-    this.minRows = minRows
+    this.minRows = max(minRows, MIN_ROWS)
   }
 
   /**
@@ -194,6 +195,9 @@ class PDF417 {
   }
 
   companion object {
+
+    /** The fewest rows a symbol can have, see ISO/IEC 15438 */
+    private const val MIN_ROWS = 3
 
     /**
      * The start pattern (17 bits)
@@ -327,7 +331,7 @@ class PDF417 {
       // Handle case when min values were larger than necessary
       if (dimension == null) {
         val rows = calculateNumberOfRows(sourceCodeWords, errorCorrectionCodeWords, currentCol)
-        if (rows < minRows && isAllowedSize(currentCol, minRows)) {
+        if (rows < minRows && minRows <= maxRows && isAllowedSize(currentCol, minRows)) {
           dimension = intArrayOf(currentCol, minRows)
         }
       }

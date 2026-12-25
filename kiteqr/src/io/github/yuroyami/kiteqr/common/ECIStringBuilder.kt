@@ -118,7 +118,8 @@ class ECIStringBuilder {
    */
   fun appendCharacters(value: StringBuilder) {
     encodeCurrentBytesIfAny()
-    result!!.append(value)
+    val r = result ?: StringBuilder().also { result = it }
+    r.append(value)
   }
 
   /**

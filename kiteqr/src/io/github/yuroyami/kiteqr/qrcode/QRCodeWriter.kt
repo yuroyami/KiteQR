@@ -66,6 +66,7 @@ class QRCodeWriter : Writer {
       }
       if (hints.containsKey(EncodeHintType.MARGIN)) {
         quietZone = hints[EncodeHintType.MARGIN].toString().toInt()
+        require(quietZone >= 0) { "Negative margin is not allowed: $quietZone" }
       }
     }
 
@@ -100,6 +101,9 @@ class QRCodeWriter : Writer {
       val input = code.getMatrix() ?: throw IllegalStateException()
       val inputWidth = input.getWidth()
       val inputHeight = input.getHeight()
+      require(quietZone >= 0 && quietZone <= (Int.MAX_VALUE - max(inputWidth, inputHeight)) / 2) {
+        "Invalid quiet zone: $quietZone"
+      }
       val qrWidth = inputWidth + (quietZone * 2)
       val qrHeight = inputHeight + (quietZone * 2)
       val outputWidth = max(width, qrWidth)

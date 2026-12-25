@@ -30,6 +30,7 @@ import io.github.yuroyami.kiteqr.ResultPointCallback
 import io.github.yuroyami.kiteqr.aztec.decoder.Decoder
 import io.github.yuroyami.kiteqr.aztec.detector.Detector
 import io.github.yuroyami.kiteqr.common.DecoderResult
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 import kotlin.time.Clock
 
 /**
@@ -49,7 +50,7 @@ class AztecReader : Reader {
         return decode(image, null)
     }
 
-    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
 
         var notFoundException: NotFoundException? = null
         var formatException: FormatException? = null

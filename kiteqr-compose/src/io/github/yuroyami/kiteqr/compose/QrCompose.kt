@@ -57,8 +57,9 @@ fun DrawScope.drawQrCode(
     light: Color = Color.White,
     quietZone: Int = 4,
 ) {
-    val cols = matrix.getWidth() + 2 * quietZone
-    val rows = matrix.getHeight() + 2 * quietZone
+    require(quietZone >= 0) { "quietZone must be >= 0" }
+    val cols = matrix.getWidth() + 2f * quietZone
+    val rows = matrix.getHeight() + 2f * quietZone
     val cell = minOf(size.width / cols, size.height / rows)
     if (cell <= 0f) return
 

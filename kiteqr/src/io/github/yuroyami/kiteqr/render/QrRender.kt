@@ -23,7 +23,7 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
  *
  * @param moduleSize pixel size of one module (drives the SVG's `width`/`height`).
  * @param quietZone margin around the code, in modules (the spec asks for 4).
- * @param dark CSS colour for set modules.
+ * @param dark CSS colour for set modules. It is escaped, so any text is safe here and in [light].
  * @param light CSS background colour, or `null` for a transparent background.
  */
 fun BitMatrix.toSvg(
@@ -37,8 +37,11 @@ fun BitMatrix.toSvg(
 
     val w = getWidth()
     val h = getHeight()
-    val totalW = w + 2 * quietZone
-    val totalH = h + 2 * quietZone
+    val totalW = w + 2L * quietZone
+    val totalH = h + 2L * quietZone
+    require(totalW * moduleSize <= Int.MAX_VALUE && totalH * moduleSize <= Int.MAX_VALUE) {
+        "The image is too large: ${totalW}x$totalH modules of $moduleSize pixels"
+    }
 
     val sb = StringBuilder()
     sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ")
@@ -48,9 +51,9 @@ fun BitMatrix.toSvg(
         .append("\" shape-rendering=\"crispEdges\">")
     if (light != null) {
         sb.append("<rect width=\"").append(totalW).append("\" height=\"").append(totalH)
-            .append("\" fill=\"").append(light).append("\"/>")
+            .append("\" fill=\"").append(escapeXml(light)).append("\"/>")
     }
-    sb.append("<path fill=\"").append(dark).append("\" d=\"")
+    sb.append("<path fill=\"").append(escapeXml(dark)).append("\" d=\"")
     for (y in 0 until h) {
         for (x in 0 until w) {
             if (get(x, y)) {
@@ -61,6 +64,9 @@ fun BitMatrix.toSvg(
     sb.append("\"/></svg>")
     return sb.toString()
 }
+
+private fun escapeXml(text: String): String =
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
 /**
  * Renders a [BitMatrix] to PNG bytes via the dependency-free [Png] encoder.
@@ -81,8 +87,14 @@ fun BitMatrix.toPng(
 
     val w = getWidth()
     val h = getHeight()
-    val pxW = (w + 2 * quietZone) * scale
-    val pxH = (h + 2 * quietZone) * scale
+    val totalW = (w + 2L * quietZone) * scale
+    val totalH = (h + 2L * quietZone) * scale
+    // 3 bytes per pixel, and one more per row in the file. The rest of the file needs less than 1 MiB.
+    require(totalW <= MAX_PNG_BYTES && totalH <= MAX_PNG_BYTES && (3 * totalW + 1) * totalH <= MAX_PNG_BYTES) {
+        "The image is too large: ${totalW}x$totalH pixels"
+    }
+    val pxW = totalW.toInt()
+    val pxH = totalH.toInt()
 
     val dr = ((dark ushr 16) and 0xFF).toByte()
     val dg = ((dark ushr 8) and 0xFF).toByte()
@@ -107,3 +119,5 @@ fun BitMatrix.toPng(
     }
     return Png.encodeRgb(pxW, pxH, rgb)
 }
+
+private const val MAX_PNG_BYTES = Int.MAX_VALUE - (1 shl 20)

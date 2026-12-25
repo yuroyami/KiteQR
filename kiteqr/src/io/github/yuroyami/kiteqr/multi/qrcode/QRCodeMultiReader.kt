@@ -32,6 +32,7 @@ import io.github.yuroyami.kiteqr.multi.qrcode.detector.MultiDetector
 import io.github.yuroyami.kiteqr.qrcode.QRCodeReader
 import io.github.yuroyami.kiteqr.qrcode.decoder.QRCodeDecoderMetaData
 import io.github.yuroyami.kiteqr.qrcode.detector.FinderPattern
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 
 /**
  * This implementation can detect and decode multiple QR Codes in an image.
@@ -43,7 +44,7 @@ class QRCodeMultiReader : QRCodeReader(), MultipleBarcodeReader {
         return decodeMultiple(image, null)
     }
 
-    override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> {
+    override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> = withOwnStackTrace {
         var results: MutableList<Result> = ArrayList()
         val detector = MultiDetector(image.getBlackMatrix())
         // Finder patterns that belong to a code that was read. The other candidates with them cannot be codes.

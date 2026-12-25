@@ -30,12 +30,15 @@ class ChecksumException : ReaderException {
 
     companion object {
         private val INSTANCE = ChecksumException()
-        // Stack trace is meaningless for the shared instance.
+        // Its stack trace is that of the first failure. See withOwnStackTrace().
 
         fun getChecksumInstance(): ChecksumException =
             if (ReaderException.isStackTrace) ChecksumException() else INSTANCE
 
         fun getChecksumInstance(cause: Throwable?): ChecksumException =
             if (ReaderException.isStackTrace) ChecksumException(cause) else INSTANCE
+
+        internal fun unshared(e: ChecksumException): ChecksumException =
+            if (e === INSTANCE) ChecksumException() else e
     }
 }

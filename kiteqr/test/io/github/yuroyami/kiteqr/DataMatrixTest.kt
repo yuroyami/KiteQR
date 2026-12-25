@@ -13,6 +13,7 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.datamatrix.DataMatrixWriter
 import io.github.yuroyami.kiteqr.datamatrix.decoder.DataBlock
+import io.github.yuroyami.kiteqr.datamatrix.decoder.DecodedBitStreamParser
 import io.github.yuroyami.kiteqr.datamatrix.decoder.Decoder
 import io.github.yuroyami.kiteqr.datamatrix.decoder.Version
 import io.github.yuroyami.kiteqr.datamatrix.encoder.DefaultPlacement
@@ -185,5 +186,17 @@ class DataMatrixTest {
                 assertEquals(gs1, readBack(text, FORCE_C40 to true, GS1_FORMAT to true))
             }
         }
+    }
+
+    @Test
+    fun eci_of_two_and_three_codewords() {
+        fun parse(vararg codewords: Int) =
+            DecodedBitStreamParser.decode(ByteArray(codewords.size) { codewords[it].toByte() }).getText()
+        assertEquals("ABCDE", parse(241, 27, 66, 67, 68, 69, 70))
+        assertEquals("ABCDE", parse(241, 128, 44, 66, 67, 68, 69, 70)) // 170: ASCII
+        assertFailsWith<FormatException> { parse(241, 131, 11, 66, 67, 68, 69, 70) } // 899: binary data
+        assertFailsWith<FormatException> { parse(241, 192, 1, 1, 66) } // 16383
+        assertFailsWith<FormatException> { parse(66, 241) }
+        assertFailsWith<FormatException> { parse(241, 128, 0, 66) }
     }
 }

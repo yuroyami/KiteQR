@@ -28,6 +28,7 @@ import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.ResultMetadataType
 import io.github.yuroyami.kiteqr.ResultPoint
 import io.github.yuroyami.kiteqr.common.BitArray
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 import kotlin.math.max
 
 /**
@@ -42,7 +43,7 @@ abstract class OneDReader : Reader {
     }
 
     // Note that we don't try rotation without the try harder flag, even if rotation was supported.
-    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
         try {
             return doDecode(image, hints)
         } catch (nfe: NotFoundException) {

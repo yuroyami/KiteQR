@@ -27,10 +27,11 @@ class RGBLuminanceSource(width: Int, height: Int, pixels: IntArray?) :
 
     companion object {
         private fun toGrayscale(width: Int, height: Int, pixels: IntArray?): ByteArray {
-            val size = width * height
-            if (pixels == null || pixels.size < size) {
+            require(width >= 0 && height >= 0) { "Negative dimensions are not allowed: ${width}x$height" }
+            if (pixels == null || pixels.size < width.toLong() * height) {
                 throw IllegalArgumentException("Pixel array length is less than width * height")
             }
+            val size = width * height
             val luminances = ByteArray(size)
             for (offset in 0 until size) {
                 val pixel = pixels[offset]

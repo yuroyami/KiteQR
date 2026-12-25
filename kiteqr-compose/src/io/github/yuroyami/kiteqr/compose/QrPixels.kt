@@ -34,8 +34,13 @@ fun BitMatrix.toPixelBuffer(
     require(quietZone >= 0) { "quietZone must be >= 0" }
     val w = getWidth()
     val h = getHeight()
-    val pxW = (w + 2 * quietZone) * scale
-    val pxH = (h + 2 * quietZone) * scale
+    val totalW = (w + 2L * quietZone) * scale
+    val totalH = (h + 2L * quietZone) * scale
+    require(totalW <= Int.MAX_VALUE && totalH <= Int.MAX_VALUE && totalW * totalH <= Int.MAX_VALUE) {
+        "The image is too large: ${totalW}x$totalH pixels"
+    }
+    val pxW = totalW.toInt()
+    val pxH = totalH.toInt()
     val darkOverLight = sourceOver(dark, light)
     val pixels = IntArray(pxW * pxH)
     pixels.fill(light)

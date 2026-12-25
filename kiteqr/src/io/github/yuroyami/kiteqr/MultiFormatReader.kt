@@ -158,7 +158,7 @@ class MultiFormatReader : Reader {
         }
     }
 
-    private fun decodeInternal(image: BinaryBitmap): Result {
+    private fun decodeInternal(image: BinaryBitmap): Result = withOwnStackTrace {
         val readers = this.readers
         if (readers != null) {
             for (reader in readers) {

@@ -18,7 +18,10 @@
 package io.github.yuroyami.kiteqr.maxicode.decoder
 
 import io.github.yuroyami.kiteqr.FormatException
+import io.github.yuroyami.kiteqr.common.CharacterSetECI
 import io.github.yuroyami.kiteqr.common.DecoderResult
+import io.github.yuroyami.kiteqr.common.charset.KiteCharset
+import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import kotlin.math.abs
 
 /**
@@ -155,7 +158,9 @@ internal object DecodedBitStreamParser {
   }
 
   private fun getMessage(bytes: ByteArray, start: Int, len: Int): String {
-    val sb = StringBuilder()
+    val result = StringBuilder()
+    val sb = StringBuilder() // the text since the last ECI
+    var charset = KiteCharsets.ISO_8859_1
     var shift = -1
     var set = 0
     var lastset = 0
@@ -194,6 +199,29 @@ internal object DecodedBitStreamParser {
               (bytes[++i].toInt() shl 12) + (bytes[++i].toInt() shl 6) + bytes[++i].toInt()
           sb.append(formatZeroPadded(nsval, 9))
         }
+        ECI -> {
+          result.append(decodeText(sb, charset))
+          sb.clear()
+          val first = if (i + 1 < start + len) bytes[i + 1].toInt() else throw FormatException.getFormatInstance()
+          // The first codeword is 0xxxxx, 10xxxx, 110xxx or 1110xx, and 0 to 3 more follow it.
+          val more = when {
+            first < 0x20 -> 0
+            first < 0x30 -> 1
+            first < 0x38 -> 2
+            first < 0x3C -> 3
+            else -> throw FormatException.getFormatInstance()
+          }
+          i += 1 + more
+          if (i >= start + len) {
+            throw FormatException.getFormatInstance()
+          }
+          var eci = first and (0x1F shr more)
+          for (j in i - more + 1..i) {
+            eci = (eci shl 6) or bytes[j].toInt()
+          }
+          charset = CharacterSetECI.getCharacterSetECIByValue(eci)?.getCharset()
+            ?: throw FormatException.getFormatInstance()
+        }
         LOCK -> {
           shift = -1
         }
@@ -209,6 +237,14 @@ internal object DecodedBitStreamParser {
     while (sb.isNotEmpty() && sb[sb.length - 1] == PAD) {
       sb.setLength(sb.length - 1)
     }
-    return sb.toString()
+    return result.append(decodeText(sb, charset)).toString()
+  }
+
+  /** The code sets give each byte as its ISO-8859-1 character. An ECI can give the bytes another meaning. */
+  private fun decodeText(text: StringBuilder, charset: KiteCharset): String {
+    if (charset == KiteCharsets.ISO_8859_1) {
+      return text.toString()
+    }
+    return charset.decode(KiteCharsets.ISO_8859_1.encode(text.filter { it != PAD }.toString()))
   }
 }

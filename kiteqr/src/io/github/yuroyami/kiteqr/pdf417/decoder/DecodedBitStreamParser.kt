@@ -20,6 +20,7 @@ package io.github.yuroyami.kiteqr.pdf417.decoder
 import io.github.yuroyami.kiteqr.FormatException
 import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.common.ECIStringBuilder
+import io.github.yuroyami.kiteqr.pdf417.PDF417Common
 import io.github.yuroyami.kiteqr.pdf417.PDF417ResultMetadata
 
 /**
@@ -92,8 +93,8 @@ internal object DecodedBitStreamParser {
   private const val NUMBER_OF_SEQUENCE_CODEWORDS = 2
 
   fun decode(codewords: IntArray, ecLevel: String?): DecoderResult {
-    val count = codewords[0]
-    val readerInit = (codewords.size > 1 && codewords[1] == READER_INITIALIZATION)
+    val count = checkCodewords(codewords, 1)
+    val readerInit = count > 1 && codewords[1] == READER_INITIALIZATION
     val result = ECIStringBuilder(codewords.size * 2)
     var codeIndex = textCompaction(codewords, 1, result)
     val resultMetadata = PDF417ResultMetadata()
@@ -105,25 +106,15 @@ internal object DecodedBitStreamParser {
         BYTE_COMPACTION_MODE_LATCH, BYTE_COMPACTION_MODE_LATCH_6 ->
           codeIndex = byteCompaction(code, codewords, codeIndex, result)
         MODE_SHIFT_TO_BYTE_COMPACTION_MODE -> {
-          if (codeIndex >= count) {
+          if (codeIndex >= count || codewords[codeIndex] > 255) {
             throw FormatException.getFormatInstance()
           }
           result.append(codewords[codeIndex++].toChar())
         }
         NUMERIC_COMPACTION_MODE_LATCH ->
           codeIndex = numericCompaction(codewords, codeIndex, result)
-        ECI_CHARSET -> {
-          if (codeIndex >= count) {
-            throw FormatException.getFormatInstance()
-          }
-          result.appendECI(codewords[codeIndex++])
-        }
-        ECI_GENERAL_PURPOSE ->
-          // Can't do anything with generic ECI; skip its 2 characters
-          codeIndex += 2
-        ECI_USER_DEFINED ->
-          // Can't do anything with user ECI; skip its 1 character
-          codeIndex++
+        ECI_CHARSET, ECI_GENERAL_PURPOSE, ECI_USER_DEFINED ->
+          codeIndex = processECI(code, codewords, codeIndex, result)
         BEGIN_MACRO_PDF417_CONTROL_BLOCK ->
           codeIndex = decodeMacroBlock(codewords, codeIndex, resultMetadata)
         BEGIN_MACRO_PDF417_OPTIONAL_FIELD, MACRO_PDF417_TERMINATOR ->
@@ -147,16 +138,66 @@ internal object DecodedBitStreamParser {
     return decoderResult
   }
 
+  /**
+   * Checks the codewords from [startIndex] on.
+   *
+   * @return the number of codewords, which the first one gives
+   */
+  private fun checkCodewords(codewords: IntArray, startIndex: Int): Int {
+    if (codewords.isEmpty() || codewords[0] < 1 || codewords[0] > codewords.size) {
+      throw FormatException.getFormatInstance()
+    }
+    for (i in startIndex until codewords[0]) {
+      if (codewords[i] < 0 || codewords[i] >= PDF417Common.NUMBER_OF_CODEWORDS) {
+        throw FormatException.getFormatInstance()
+      }
+    }
+    return codewords[0]
+  }
+
+  private fun isECI(code: Int): Boolean {
+    return code == ECI_CHARSET || code == ECI_GENERAL_PURPOSE || code == ECI_USER_DEFINED
+  }
+
+  /**
+   * Reads the values of an ECI. An ECI does not change the compaction mode.
+   *
+   * @param code      The ECI codeword: 925, 926 or 927
+   * @param codeIndex The index of the codeword after it
+   * @return The next index into the codeword array.
+   */
+  private fun processECI(code: Int, codewords: IntArray, codeIndex: Int, result: ECIStringBuilder): Int {
+    val next = codeIndex + if (code == ECI_GENERAL_PURPOSE) 2 else 1
+    if (next > codewords[0]) {
+      throw FormatException.getFormatInstance()
+    }
+    for (i in codeIndex until next) {
+      if (codewords[i] >= TEXT_COMPACTION_MODE_LATCH) {
+        throw FormatException.getFormatInstance()
+      }
+    }
+    if (code == ECI_CHARSET) {
+      result.appendECI(codewords[codeIndex])
+    } // else a general purpose or user defined ECI: can't do anything with it
+    return next
+  }
+
   fun decodeMacroBlock(codewords: IntArray, codeIndex: Int, resultMetadata: PDF417ResultMetadata): Int {
     var codeIndexLocal = codeIndex
-    val maxLength = codewords[0]
-    if (codeIndexLocal + NUMBER_OF_SEQUENCE_CODEWORDS > maxLength) {
-      // we must have at least two bytes left for the segment index
+    if (codeIndex < 0) {
+      throw FormatException.getFormatInstance()
+    }
+    val maxLength = checkCodewords(codewords, codeIndex)
+    if (codeIndexLocal > maxLength - NUMBER_OF_SEQUENCE_CODEWORDS) {
+      // we must have at least two codewords left for the segment index
       throw FormatException.getFormatInstance()
     }
     val segmentIndexArray = IntArray(NUMBER_OF_SEQUENCE_CODEWORDS)
     var i = 0
     while (i < NUMBER_OF_SEQUENCE_CODEWORDS) {
+      if (codewords[codeIndexLocal] >= TEXT_COMPACTION_MODE_LATCH) {
+        throw FormatException.getFormatInstance()
+      }
       segmentIndexArray[i] = codewords[codeIndexLocal]
       i++
       codeIndexLocal++
@@ -177,11 +218,7 @@ internal object DecodedBitStreamParser {
     // (See ISO/IEC 15438:2015 Annex H.6) and preserves all info, but some generators (e.g. TEC-IT) write
     // the fileId using text compaction, so in those cases the fileId will appear mangled.
     val fileId = StringBuilder()
-    while (codeIndexLocal < maxLength &&
-      codeIndexLocal < codewords.size &&
-      codewords[codeIndexLocal] != MACRO_PDF417_TERMINATOR &&
-      codewords[codeIndexLocal] != BEGIN_MACRO_PDF417_OPTIONAL_FIELD
-    ) {
+    while (codeIndexLocal < maxLength && codewords[codeIndexLocal] < TEXT_COMPACTION_MODE_LATCH) {
       fileId.append(format03d(codewords[codeIndexLocal]))
       codeIndexLocal++
     }
@@ -192,6 +229,7 @@ internal object DecodedBitStreamParser {
     resultMetadata.setFileId(fileId.toString())
 
     var optionalFieldsStart = -1
+    var optionalFieldsEnd = -1
     if (codeIndexLocal < maxLength && codewords[codeIndexLocal] == BEGIN_MACRO_PDF417_OPTIONAL_FIELD) {
       optionalFieldsStart = codeIndexLocal + 1
     }
@@ -258,31 +296,35 @@ internal object DecodedBitStreamParser {
             else ->
               throw FormatException.getFormatInstance()
           }
+          optionalFieldsEnd = codeIndexLocal
         }
         MACRO_PDF417_TERMINATOR -> {
-          codeIndexLocal++
+          codeIndexLocal = skipPadCodewords(codewords, codeIndexLocal + 1)
           resultMetadata.setLastSegment(true)
         }
+        TEXT_COMPACTION_MODE_LATCH ->
+          codeIndexLocal = skipPadCodewords(codewords, codeIndexLocal)
         else ->
           throw FormatException.getFormatInstance()
       }
     }
 
     // copy optional fields to additional options
-    if (optionalFieldsStart != -1) {
-      var optionalFieldsLength = codeIndexLocal - optionalFieldsStart
-      if (resultMetadata.isLastSegment()) {
-        // do not include terminator
-        optionalFieldsLength--
-      }
-      if (optionalFieldsLength > 0) {
-        resultMetadata.setOptionalData(
-          codewords.copyOfRange(optionalFieldsStart, optionalFieldsStart + optionalFieldsLength)
-        )
-      }
+    if (optionalFieldsStart != -1 && optionalFieldsEnd > optionalFieldsStart) {
+      resultMetadata.setOptionalData(codewords.copyOfRange(optionalFieldsStart, optionalFieldsEnd))
     }
 
     return codeIndexLocal
+  }
+
+  /** The symbol is filled up with codeword 900. Nothing else can come after a macro block. */
+  private fun skipPadCodewords(codewords: IntArray, codeIndex: Int): Int {
+    for (i in codeIndex until codewords[0]) {
+      if (codewords[i] != TEXT_COMPACTION_MODE_LATCH) {
+        throw FormatException.getFormatInstance()
+      }
+    }
+    return codewords[0]
   }
 
   /**
@@ -298,9 +340,9 @@ internal object DecodedBitStreamParser {
   private fun textCompaction(codewords: IntArray, codeIndex: Int, result: ECIStringBuilder): Int {
     var codeIndexLocal = codeIndex
     // 2 character per codeword
-    var textCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
+    val textCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
     // Used to hold the byte compaction value if there is a mode shift
-    var byteCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
+    val byteCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
 
     var index = 0
     var end = false
@@ -337,17 +379,15 @@ internal object DecodedBitStreamParser {
               throw FormatException.getFormatInstance()
             }
             code = codewords[codeIndexLocal++]
+            if (code > 255) {
+              throw FormatException.getFormatInstance()
+            }
             byteCompactionData[index] = code
             index++
           }
-          ECI_CHARSET -> {
-            if (codeIndexLocal >= codewords[0]) {
-              throw FormatException.getFormatInstance()
-            }
+          ECI_CHARSET, ECI_GENERAL_PURPOSE, ECI_USER_DEFINED -> {
             subMode = decodeTextCompaction(textCompactionData, byteCompactionData, index, result, subMode)
-            result.appendECI(codewords[codeIndexLocal++])
-            textCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
-            byteCompactionData = IntArray((codewords[0] - codeIndexLocal) * 2)
+            codeIndexLocal = processECI(code, codewords, codeIndexLocal, result)
             index = 0
           }
         }
@@ -510,8 +550,12 @@ internal object DecodedBitStreamParser {
             when (subModeCh) {
               26 ->
                 ch = ' '
-              TEXT_COMPACTION_MODE_LATCH ->
+              MODE_SHIFT_TO_BYTE_COMPACTION_MODE ->
+                result.append(byteCompactionData[i].toChar())
+              TEXT_COMPACTION_MODE_LATCH -> {
                 subMode = Mode.ALPHA
+                latchedMode = subMode
+              }
             }
           }
         }
@@ -523,8 +567,10 @@ internal object DecodedBitStreamParser {
             ch = PUNCT_CHARS[subModeCh]
           } else {
             when (subModeCh) {
-              PAL, TEXT_COMPACTION_MODE_LATCH ->
+              PAL, TEXT_COMPACTION_MODE_LATCH -> {
                 subMode = Mode.ALPHA
+                latchedMode = subMode
+              }
               MODE_SHIFT_TO_BYTE_COMPACTION_MODE ->
                 // PS before Shift-to-Byte is used as a padding character,
                 // see 5.4.2.4 of the specification
@@ -559,12 +605,8 @@ internal object DecodedBitStreamParser {
 
     while (codeIndexLocal < codewords[0] && !end) {
       //handle leading ECIs
-      while (codeIndexLocal < codewords[0] && codewords[codeIndexLocal] == ECI_CHARSET) {
-        if (codeIndexLocal + 1 >= codewords[0]) {
-          throw FormatException.getFormatInstance()
-        }
-        result.appendECI(codewords[++codeIndexLocal])
-        codeIndexLocal++
+      while (codeIndexLocal < codewords[0] && isECI(codewords[codeIndexLocal])) {
+        codeIndexLocal = processECI(codewords[codeIndexLocal], codewords, codeIndexLocal + 1, result)
       }
 
       if (codeIndexLocal >= codewords[0] || codewords[codeIndexLocal] >= TEXT_COMPACTION_MODE_LATCH) {
@@ -592,12 +634,13 @@ internal object DecodedBitStreamParser {
           while ((codeIndexLocal < codewords[0]) && !end) {
             val code = codewords[codeIndexLocal++]
             if (code < TEXT_COMPACTION_MODE_LATCH) {
-              result.append(code.toByte())
-            } else if (code == ECI_CHARSET) {
-              if (codeIndexLocal >= codewords[0]) {
+              if (code > 255) {
                 throw FormatException.getFormatInstance()
               }
-              result.appendECI(codewords[codeIndexLocal++])
+              result.append(code.toByte())
+            } else if (isECI(code)) {
+              codeIndexLocal = processECI(code, codewords, codeIndexLocal, result)
+              break // groups of 5 codewords can follow
             } else {
               codeIndexLocal--
               end = true
@@ -620,40 +663,28 @@ internal object DecodedBitStreamParser {
   private fun numericCompaction(codewords: IntArray, codeIndex: Int, result: ECIStringBuilder): Int {
     var codeIndexLocal = codeIndex
     var count = 0
-    var end = false
-
     val numericCodewords = IntArray(MAX_NUMERIC_CODEWORDS)
 
-    while (codeIndexLocal < codewords[0] && !end) {
+    while (codeIndexLocal < codewords[0]) {
       val code = codewords[codeIndexLocal++]
-      if (codeIndexLocal == codewords[0]) {
-        end = true
-      }
       if (code < TEXT_COMPACTION_MODE_LATCH) {
-        numericCodewords[count] = code
-        count++
-      } else {
-        when (code) {
-          TEXT_COMPACTION_MODE_LATCH,
-          BYTE_COMPACTION_MODE_LATCH,
-          BYTE_COMPACTION_MODE_LATCH_6,
-          BEGIN_MACRO_PDF417_CONTROL_BLOCK,
-          BEGIN_MACRO_PDF417_OPTIONAL_FIELD,
-          MACRO_PDF417_TERMINATOR,
-          ECI_CHARSET -> {
-            codeIndexLocal--
-            end = true
-          }
-        }
+        numericCodewords[count++] = code
       }
-      if ((count % MAX_NUMERIC_CODEWORDS == 0 || code == NUMERIC_COMPACTION_MODE_LATCH || end) && count > 0) {
-        // Re-invoking Numeric Compaction mode (by using codeword 902
-        // while in Numeric Compaction mode) serves  to terminate the
-        // current Numeric Compaction mode grouping as described in 5.4.4.2,
-        // and then to start a new one grouping.
+      // A group ends after 15 codewords, and at any codeword that is not a number. Codeword 902
+      // in Numeric Compaction mode only starts a new group, as described in 5.4.4.2.
+      if (count > 0 && (count == MAX_NUMERIC_CODEWORDS || code >= TEXT_COMPACTION_MODE_LATCH)) {
         result.append(decodeBase900toBase10(numericCodewords, count))
         count = 0
       }
+      if (isECI(code)) {
+        codeIndexLocal = processECI(code, codewords, codeIndexLocal, result)
+      } else if (code >= TEXT_COMPACTION_MODE_LATCH && code != NUMERIC_COMPACTION_MODE_LATCH) {
+        codeIndexLocal--
+        break
+      }
+    }
+    if (count > 0) {
+      result.append(decodeBase900toBase10(numericCodewords, count))
     }
     return codeIndexLocal
   }

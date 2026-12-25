@@ -23,6 +23,7 @@ import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.Reader
 import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.ResultPoint
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 
 /**
  * This class attempts to decode a barcode from an image, not by scanning the whole image,
@@ -39,7 +40,7 @@ class ByQuadrantReader(private val delegate: Reader) : Reader {
         return decode(image, null)
     }
 
-    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
 
         val width = image.getWidth()
         val height = image.getHeight()

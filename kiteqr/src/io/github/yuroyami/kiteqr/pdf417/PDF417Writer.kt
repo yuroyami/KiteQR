@@ -26,6 +26,7 @@ import io.github.yuroyami.kiteqr.common.BitMatrix
 import io.github.yuroyami.kiteqr.pdf417.encoder.Compaction
 import io.github.yuroyami.kiteqr.pdf417.encoder.Dimensions
 import io.github.yuroyami.kiteqr.pdf417.encoder.PDF417
+import kotlin.math.max
 import kotlin.math.min
 
 class PDF417Writer : Writer {
@@ -58,6 +59,7 @@ class PDF417Writer : Writer {
       }
       if (hints.containsKey(EncodeHintType.MARGIN)) {
         margin = hints[EncodeHintType.MARGIN].toString().toInt()
+        require(margin >= 0) { "Negative margin is not allowed: $margin" }
       }
       if (hints.containsKey(EncodeHintType.ERROR_CORRECTION)) {
         errorCorrectionLevel = hints[EncodeHintType.ERROR_CORRECTION].toString().toInt()
@@ -135,6 +137,7 @@ class PDF417Writer : Writer {
      */
     private fun bitMatrixFromBitArray(input: Array<ByteArray>, margin: Int): BitMatrix {
       // Creates the bit matrix with extra space for whitespace
+      require(margin <= (Int.MAX_VALUE - max(input[0].size, input.size)) / 2) { "Margin too large: $margin" }
       val output = BitMatrix(input[0].size + 2 * margin, input.size + 2 * margin)
       output.clear()
       var y = 0

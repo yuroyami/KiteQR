@@ -85,6 +85,7 @@ abstract class OneDimensionalCodeWriter : Writer {
         var sidesMargin = getDefaultMargin()
         if (hints != null && hints.containsKey(EncodeHintType.MARGIN)) {
             sidesMargin = hints[EncodeHintType.MARGIN].toString().toInt()
+            require(sidesMargin >= 0) { "Negative margin is not allowed: $sidesMargin" }
         }
 
         val code = encode(contents, hints)
@@ -110,6 +111,7 @@ abstract class OneDimensionalCodeWriter : Writer {
          */
         private fun renderResult(code: BooleanArray, width: Int, height: Int, sidesMargin: Int): BitMatrix {
             val inputWidth = code.size
+            require(sidesMargin in 0..Int.MAX_VALUE - inputWidth) { "Invalid margin: $sidesMargin" }
             // Add quiet zone on both sides.
             val fullWidth = inputWidth + sidesMargin
             val outputWidth = max(width, fullWidth)

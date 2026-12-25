@@ -31,12 +31,15 @@ class FormatException : ReaderException {
 
     companion object {
         private val INSTANCE = FormatException()
-        // Stack trace is meaningless for the shared instance.
+        // Its stack trace is that of the first failure. See withOwnStackTrace().
 
         fun getFormatInstance(): FormatException =
             if (ReaderException.isStackTrace) FormatException() else INSTANCE
 
         fun getFormatInstance(cause: Throwable?): FormatException =
             if (ReaderException.isStackTrace) FormatException(cause) else INSTANCE
+
+        internal fun unshared(e: FormatException): FormatException =
+            if (e === INSTANCE) FormatException() else e
     }
 }

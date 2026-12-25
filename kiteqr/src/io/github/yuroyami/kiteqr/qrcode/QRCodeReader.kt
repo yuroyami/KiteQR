@@ -35,6 +35,7 @@ import io.github.yuroyami.kiteqr.common.detector.MathUtils
 import io.github.yuroyami.kiteqr.qrcode.decoder.Decoder
 import io.github.yuroyami.kiteqr.qrcode.decoder.QRCodeDecoderMetaData
 import io.github.yuroyami.kiteqr.qrcode.detector.Detector
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 
 /**
  * This implementation can detect and decode QR Codes in an image.
@@ -60,7 +61,7 @@ open class QRCodeReader : Reader {
     return decode(image, null)
   }
 
-  final override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result {
+  final override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result = withOwnStackTrace {
     var decoderResult: DecoderResult
     var points: Array<ResultPoint>
     if (hints != null && hints.containsKey(DecodeHintType.PURE_BARCODE)) {

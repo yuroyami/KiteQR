@@ -30,6 +30,7 @@ import io.github.yuroyami.kiteqr.common.DecoderResult
 import io.github.yuroyami.kiteqr.common.DetectorResult
 import io.github.yuroyami.kiteqr.datamatrix.decoder.Decoder
 import io.github.yuroyami.kiteqr.datamatrix.detector.Detector
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 
 /**
  * This implementation can detect and decode Data Matrix codes in an image.
@@ -51,7 +52,7 @@ class DataMatrixReader : Reader {
         return decode(image, null)
     }
 
-    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, Any?>?): Result {
+    override fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, Any?>?): Result = withOwnStackTrace {
         val decoderResult: DecoderResult
         val points: Array<ResultPoint>
         if (hints != null && hints.containsKey(DecodeHintType.PURE_BARCODE)) {

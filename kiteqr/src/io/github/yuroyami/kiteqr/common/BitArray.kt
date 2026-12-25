@@ -49,8 +49,22 @@ class BitArray {
     return size
   }
 
+  /** The number of ints that hold bits. The array can have more of them, as room to grow. */
+  private fun usedInts(): Int {
+    return (size + 31) / 32
+  }
+
   fun getSizeInBytes(): Int {
     return (size + 7) / 8
+  }
+
+  /** The index of the int with bit [i]. JavaScript does not check array indices, so this does. */
+  private fun intIndex(i: Int): Int {
+    val index = i / 32
+    if (index < 0 || index >= bits.size) {
+      throw IndexOutOfBoundsException("Bit $i is outside an array of $size bits")
+    }
+    return index
   }
 
   private fun ensureCapacity(newSize: Int) {
@@ -66,7 +80,7 @@ class BitArray {
    * @return true iff bit i is set
    */
   fun get(i: Int): Boolean {
-    return (bits[i / 32] and (1 shl (i and 0x1F))) != 0
+    return (bits[intIndex(i)] and (1 shl (i and 0x1F))) != 0
   }
 
   /**
@@ -75,7 +89,8 @@ class BitArray {
    * @param i bit to set
    */
   fun set(i: Int) {
-    bits[i / 32] = bits[i / 32] or (1 shl (i and 0x1F))
+    val index = intIndex(i)
+    bits[index] = bits[index] or (1 shl (i and 0x1F))
   }
 
   /**
@@ -84,7 +99,8 @@ class BitArray {
    * @param i bit to set
    */
   fun flip(i: Int) {
-    bits[i / 32] = bits[i / 32] xor (1 shl (i and 0x1F))
+    val index = intIndex(i)
+    bits[index] = bits[index] xor (1 shl (i and 0x1F))
   }
 
   /**
@@ -142,7 +158,7 @@ class BitArray {
    * corresponds to bit i, the next-least-significant to i+1, and so on.
    */
   fun setBulk(i: Int, newBits: Int) {
-    bits[i / 32] = newBits
+    bits[intIndex(i)] = newBits
   }
 
   /**
@@ -261,7 +277,7 @@ class BitArray {
     if (size != other.size) {
       throw IllegalArgumentException("Sizes don't match")
     }
-    for (i in bits.indices) {
+    for (i in 0 until usedInts()) {
       // The last int could be incomplete (i.e. not have 32 bits in
       // it) but there is no problem since 0 XOR 0 == 0.
       bits[i] = bits[i] xor other.bits[i]
@@ -302,6 +318,9 @@ class BitArray {
    * Reverses all bits in the array.
    */
   fun reverse() {
+    if (size == 0) {
+      return
+    }
     val newBits = IntArray(bits.size)
     // reverse all int's first
     val len = (size - 1) / 32
@@ -328,11 +347,23 @@ class BitArray {
     if (other !is BitArray) {
       return false
     }
-    return size == other.size && bits.contentEquals(other.bits)
+    if (size != other.size) {
+      return false
+    }
+    for (i in 0 until usedInts()) {
+      if (bits[i] != other.bits[i]) {
+        return false
+      }
+    }
+    return true
   }
 
   override fun hashCode(): Int {
-    return 31 * size + bits.contentHashCode()
+    var hash = 1
+    for (i in 0 until usedInts()) {
+      hash = 31 * hash + bits[i]
+    }
+    return 31 * size + hash
   }
 
   override fun toString(): String {

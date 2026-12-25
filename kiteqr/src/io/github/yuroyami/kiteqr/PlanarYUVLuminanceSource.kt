@@ -38,7 +38,9 @@ class PlanarYUVLuminanceSource(
 ) : LuminanceSource(width, height) {
 
     init {
-        if (left + width > dataWidth || top + height > dataHeight) {
+        if (left < 0 || top < 0 || width < 0 || height < 0 ||
+            width > dataWidth - left || height > dataHeight - top
+        ) {
             throw IllegalArgumentException("Crop rectangle does not fit within image data.")
         }
         if (reverseHorizontal) {

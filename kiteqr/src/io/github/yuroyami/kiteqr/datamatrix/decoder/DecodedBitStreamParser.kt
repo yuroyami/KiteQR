@@ -112,14 +112,14 @@ internal object DecodedBitStreamParser {
                         decodeBase256Segment(bits, result, byteSegments)
                     Mode.ECI_ENCODE -> {
                         decodeECISegment(bits, result)
-                        isECIencoded = true // ECI detection only, atm continue decoding as ASCII
+                        isECIencoded = true
                     }
                     else ->
                         throw FormatException.getFormatInstance()
                 }
                 mode = Mode.ASCII_ENCODE
             }
-        } while (mode != Mode.PAD_ENCODE && bits.available() > 0)
+        } while (mode != Mode.PAD_ENCODE && (bits.available() > 0 || mode == Mode.ECI_ENCODE))
         if (resultTrailer.length > 0) {
             result.appendCharacters(resultTrailer)
         }
@@ -548,23 +548,25 @@ internal object DecodedBitStreamParser {
             throw FormatException.getFormatInstance()
         }
         val c1 = bits.readBits(8)
-        if (c1 <= 127) {
-            result.appendECI(c1 - 1)
+        val eci = when (c1) {
+            in 1..127 -> c1 - 1
+            in 128..191 -> (c1 - 128) * 254 + readECICodeword(bits) + 127
+            in 192..207 -> (c1 - 192) * 64516 + readECICodeword(bits) * 254 + readECICodeword(bits) + 16383
+            else -> throw FormatException.getFormatInstance()
         }
-        //currently we only support character set ECIs
-        /*} else {
-          if (bits.available() < 8) {
-            throw FormatException.getFormatInstance();
-          }
-          int c2 = bits.readBits(8);
-          if (c1 >= 128 && c1 <= 191) {
-          } else {
-            if (bits.available() < 8) {
-              throw FormatException.getFormatInstance();
-            }
-            int c3 = bits.readBits(8);
-          }
-        }*/
+        result.appendECI(eci)
+    }
+
+    /** Reads the second or third codeword of an ECI: 1 to 254, for the values 0 to 253. */
+    private fun readECICodeword(bits: BitSource): Int {
+        if (bits.available() < 8) {
+            throw FormatException.getFormatInstance()
+        }
+        val codeword = bits.readBits(8)
+        if (codeword == 0 || codeword == 255) {
+            throw FormatException.getFormatInstance()
+        }
+        return codeword - 1
     }
 
     /**

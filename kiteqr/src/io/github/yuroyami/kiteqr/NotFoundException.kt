@@ -26,10 +26,12 @@ class NotFoundException private constructor() : ReaderException() {
 
     companion object {
         private val INSTANCE = NotFoundException()
-        // Stack trace is intentionally meaningless for the shared instance; in common Kotlin
-        // there is no setStackTrace plumbing, so the singleton simply carries no useful trace.
+        // Its stack trace is that of the first failure. See withOwnStackTrace().
 
         fun getNotFoundInstance(): NotFoundException =
             if (ReaderException.isStackTrace) NotFoundException() else INSTANCE
+
+        internal fun unshared(e: NotFoundException): NotFoundException =
+            if (e === INSTANCE) NotFoundException() else e
     }
 }

@@ -56,6 +56,15 @@ class QrPixelsTest {
         assertFailsWith<IllegalArgumentException> { Qr.encode("x").toPixelBuffer(scale = 0) }
     }
 
+    @Test
+    fun anImageThatIsTooLargeIsRefused() {
+        val matrix = Qr.encode("x")
+        for (scale in listOf(2260, 1700, 148102321)) {
+            assertFailsWith<IllegalArgumentException> { matrix.toPixelBuffer(scale = scale) }
+        }
+        assertFailsWith<IllegalArgumentException> { matrix.toPixelBuffer(quietZone = Int.MAX_VALUE) }
+    }
+
     private companion object {
         const val WHITE = 0xFFFFFFFF.toInt()
         const val BLACK = 0xFF000000.toInt()

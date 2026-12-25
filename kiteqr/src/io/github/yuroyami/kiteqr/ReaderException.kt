@@ -51,3 +51,24 @@ abstract class ReaderException : RuntimeException {
         }
     }
 }
+
+/**
+ * Runs [block] for a public read function. The library throws shared instances, because one read can
+ * fail thousands of times inside, and their stack trace is that of the first failure in the process.
+ * The exception that leaves the library is a new one, with the stack trace of this call.
+ */
+internal inline fun <T> withOwnStackTrace(block: () -> T): T {
+    try {
+        return block()
+    } catch (e: ReaderException) {
+        throw e.withOwnStackTrace()
+    }
+}
+
+/** A new exception of the same class if this is a shared instance, else this one. */
+internal fun ReaderException.withOwnStackTrace(): ReaderException = when (this) {
+    is NotFoundException -> NotFoundException.unshared(this)
+    is FormatException -> FormatException.unshared(this)
+    is ChecksumException -> ChecksumException.unshared(this)
+    else -> this
+}

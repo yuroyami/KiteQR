@@ -9,6 +9,7 @@ import io.github.yuroyami.kiteqr.multi.GenericMultipleBarcodeReader
 import io.github.yuroyami.kiteqr.multi.MultipleBarcodeReader
 import io.github.yuroyami.kiteqr.pdf417.PDF417Reader
 import io.github.yuroyami.kiteqr.pdf417.PDF417Writer
+import io.github.yuroyami.kiteqr.pdf417.decoder.DecodedBitStreamParser
 import io.github.yuroyami.kiteqr.pdf417.encoder.Compaction
 import io.github.yuroyami.kiteqr.pdf417.encoder.Dimensions
 import kotlin.random.Random
@@ -197,5 +198,42 @@ class Pdf417Test {
             }
             if (level == 2) assertTrue(read > 30, "$read of 60")
         }
+    }
+
+    @Test
+    fun numeric_compaction_with_auto_eci_and_a_character_set() {
+        val matrix = write("7", EncodeHintType.PDF417_COMPACTION to Compaction.NUMERIC,
+            EncodeHintType.PDF417_AUTO_ECI to true, EncodeHintType.CHARACTER_SET to "UTF-8")
+        assertEquals("7", PDF417Reader().decode(bitmapOf(matrix, scale = 3)).getText())
+    }
+
+    @Test
+    fun a_symbol_has_three_rows_or_more() {
+        val level0 = EncodeHintType.ERROR_CORRECTION to 0
+        for (hints in listOf(arrayOf(level0), arrayOf(level0, EncodeHintType.PDF417_DIMENSIONS to Dimensions(2, 30, 2, 30)))) {
+            val matrix = write("7", *hints)
+            assertEquals(3 * 4, minOf(matrix.getWidth(), matrix.getHeight()))
+            assertEquals("7", PDF417Reader().decode(bitmapOf(matrix, scale = 3)).getText())
+        }
+        assertFailsWith<WriterException> {
+            write("7", level0, EncodeHintType.PDF417_DIMENSIONS to Dimensions(2, 30, 2, 2))
+        }
+    }
+
+    @Test
+    fun an_eci_does_not_change_the_compaction_mode() {
+        fun parse(vararg codewords: Int) = DecodedBitStreamParser.decode(codewords, "0").getText()
+        assertEquals("ABCD", parse(6, 926, 0, 0, 1, 63))
+        assertEquals("ABCD", parse(5, 925, 0, 1, 63))
+        assertEquals("524524", parse(8, 902, 1, 624, 927, 26, 1, 624))
+        assertEquals("\u00C8ABCDEFG", parse(11, 901, 200, 927, 3, 109, 326, 368, 127, 330, 71))
+        assertFailsWith<FormatException> { parse(3, 926, 0) }
+        assertFailsWith<FormatException> { parse(3, 913, 256) }
+    }
+
+    @Test
+    fun decode_multiple_without_a_code() {
+        val blank = bitmapOf(BitMatrix(200, 200), scale = 1, quiet = 0)
+        assertFailsWith<NotFoundException> { PDF417Reader().decodeMultiple(blank) }
     }
 }

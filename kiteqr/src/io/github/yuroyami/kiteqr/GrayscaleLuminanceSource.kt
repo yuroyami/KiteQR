@@ -31,6 +31,8 @@ open class GrayscaleLuminanceSource : LuminanceSource {
     private val top: Int
 
     constructor(width: Int, height: Int, pixels: ByteArray) : super(width, height) {
+        require(width >= 0 && height >= 0) { "Negative dimensions are not allowed: ${width}x$height" }
+        require(pixels.size >= width.toLong() * height) { "Pixel array length is less than width * height" }
         luminances = pixels
         dataWidth = width
         dataHeight = height
@@ -47,7 +49,9 @@ open class GrayscaleLuminanceSource : LuminanceSource {
         width: Int,
         height: Int
     ) : super(width, height) {
-        if (left + width > dataWidth || top + height > dataHeight) {
+        if (left < 0 || top < 0 || width < 0 || height < 0 ||
+            width > dataWidth - left || height > dataHeight - top
+        ) {
             throw IllegalArgumentException("Crop rectangle does not fit within image data.")
         }
         this.luminances = pixels
@@ -117,7 +121,7 @@ open class GrayscaleLuminanceSource : LuminanceSource {
     override fun isRotateSupported(): Boolean = true
 
     override fun rotateCounterClockwise(): LuminanceSource {
-        val rotated = ByteArray(luminances.size)
+        val rotated = ByteArray(dataWidth * dataHeight)
         for (y in 0 until dataHeight) {
             for (x in 0 until dataWidth) {
                 val i = (y * dataWidth) + x

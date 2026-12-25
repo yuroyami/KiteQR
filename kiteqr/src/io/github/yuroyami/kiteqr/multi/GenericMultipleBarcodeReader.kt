@@ -24,6 +24,7 @@ import io.github.yuroyami.kiteqr.Reader
 import io.github.yuroyami.kiteqr.ReaderException
 import io.github.yuroyami.kiteqr.Result
 import io.github.yuroyami.kiteqr.ResultPoint
+import io.github.yuroyami.kiteqr.withOwnStackTrace
 
 /**
  * Attempts to locate multiple barcodes in an image by repeatedly decoding portion of the image.
@@ -44,7 +45,7 @@ class GenericMultipleBarcodeReader(private val delegate: Reader) : MultipleBarco
         return decodeMultiple(image, null)
     }
 
-    override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> {
+    override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> = withOwnStackTrace {
         val results: MutableList<Result> = ArrayList()
         doDecodeMultiple(image, hints, results, 0, 0, 0)
         if (results.isEmpty()) {

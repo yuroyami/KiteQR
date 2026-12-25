@@ -58,9 +58,21 @@ class BitMatrix private constructor(
       if (width < 1 || height < 1) {
         throw IllegalArgumentException("Both dimensions must be greater than 0")
       }
+      if (width > Int.MAX_VALUE - 31 || ((width + 31) / 32).toLong() * height > Int.MAX_VALUE) {
+        throw IllegalArgumentException("A matrix of $width x $height is too large")
+      }
       IntArray(((width + 31) / 32) * height)
     },
   )
+
+  /** The index of the int with the given bit. JavaScript does not check array indices, so this does. */
+  private fun offset(x: Int, y: Int): Int {
+    val offset = y * rowSize + (x / 32)
+    if (offset < 0 || offset >= bits.size) {
+      throw IndexOutOfBoundsException("($x, $y) is outside a matrix of $width x $height")
+    }
+    return offset
+  }
 
   /**
    * Gets the requested bit, where true means black.
@@ -70,7 +82,7 @@ class BitMatrix private constructor(
    * @return value of given bit in matrix
    */
   fun get(x: Int, y: Int): Boolean {
-    val offset = y * rowSize + (x / 32)
+    val offset = offset(x, y)
     return ((bits[offset] ushr (x and 0x1f)) and 1) != 0
   }
 
@@ -81,12 +93,12 @@ class BitMatrix private constructor(
    * @param y The vertical component (i.e. which row)
    */
   fun set(x: Int, y: Int) {
-    val offset = y * rowSize + (x / 32)
+    val offset = offset(x, y)
     bits[offset] = bits[offset] or (1 shl (x and 0x1f))
   }
 
   fun unset(x: Int, y: Int) {
-    val offset = y * rowSize + (x / 32)
+    val offset = offset(x, y)
     bits[offset] = bits[offset] and (1 shl (x and 0x1f)).inv()
   }
 
@@ -97,7 +109,7 @@ class BitMatrix private constructor(
    * @param y The vertical component (i.e. which row)
    */
   fun flip(x: Int, y: Int) {
-    val offset = y * rowSize + (x / 32)
+    val offset = offset(x, y)
     bits[offset] = bits[offset] xor (1 shl (x and 0x1f))
   }
 
@@ -185,6 +197,7 @@ class BitMatrix private constructor(
    *         your own row
    */
   fun getRow(y: Int, row: BitArray?): BitArray {
+    requireRow(y)
     val result: BitArray = if (row == null || row.getSize() < width) {
       BitArray(width)
     } else {
@@ -198,11 +211,18 @@ class BitMatrix private constructor(
     return result
   }
 
+  private fun requireRow(y: Int) {
+    if (y < 0 || y >= height) {
+      throw IndexOutOfBoundsException("Row $y is outside a matrix of $width x $height")
+    }
+  }
+
   /**
    * @param y row to set
    * @param row [BitArray] to copy from
    */
   fun setRow(y: Int, row: BitArray) {
+    requireRow(y)
     row.getBitArray().copyInto(bits, y * rowSize, 0, rowSize)
   }
 

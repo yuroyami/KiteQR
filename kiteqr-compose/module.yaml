@@ -125,6 +125,9 @@ test-settings@wasmJs:
     freeCompilerArgs: [ -Xir-module-name=kiteqr-compose_test ]
 
 plugins:
+  # Publishes the library as a Kotlin Archive (KAR). A copy of https://github.com/yuroyami/kar-publish, tag v0.1.0.
+  # Do not edit the copy.
+  kar-publish: enabled
   dokka:
     enabled: true
     moduleName: kiteqr-compose

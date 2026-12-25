@@ -34,12 +34,11 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 300
     steps:
-      # The next release uses the Kotlin Archive (KAR) format, and this workflow still builds the standard one.
-      # Remove this step in the change that makes the workflow build KAR files.
-      - name: Refuse an upload in the standard format
+      # No KAR of these libraries was uploaded yet. Remove this step after a dry run of the KAR format passes.
+      - name: Refuse a real upload
         if: ${{ github.event_name == 'release' || !inputs.dry_run }}
         run: |
-          echo "::error::this workflow does not build the KAR format yet, so it only allows a dry run"
+          echo "::error::the KAR format is not proven here yet, so this workflow only allows a dry run"
           exit 1
 
       # Without this, a missing secret shows only after the long compile.
@@ -108,7 +107,7 @@ jobs:
             ./kotlin task ":$m:assembleMetadata"
           done
 
-      # The toolchain alone uploads one deployment for each module. The script merges the zips,
+      # kar-publish makes one signed zip for each module. The script merges the zips,
       # so Central publishes the whole release or nothing.
       - name: Build and sign the Maven Central zip
         env:
@@ -117,7 +116,7 @@ jobs:
         run: |
           # The module names split into words on purpose.
           # shellcheck disable=SC2086
-          .github/scripts/central-zip.sh build/central-bundle.zip $MODULES
+          .github/scripts/kar-zip.sh build/central-bundle.zip $MODULES
 
       - name: Check the zip
         env:
@@ -125,7 +124,7 @@ jobs:
         run: |
           # The module names split into words on purpose.
           # shellcheck disable=SC2086
-          python3 .github/scripts/check-central-zip.py build/central-bundle.zip "$VERSION" $MODULES
+          python3 .github/scripts/check-kar-zip.py build/central-bundle.zip "$VERSION" $MODULES
 
       # AUTOMATIC: Central publishes the deployment as soon as its own checks pass.
       - name: Upload to Maven Central

@@ -236,6 +236,9 @@ test-settings@wasmWasi:
     freeCompilerArgs: [ -Xir-module-name=kiteqr_test ]
 
 plugins:
+  # Publishes the library as a Kotlin Archive (KAR). A copy of https://github.com/yuroyami/kar-publish, tag v0.1.0.
+  # Do not edit the copy.
+  kar-publish: enabled
   # The images of the ported ZXing tests. The revision is the one the tests in `test` were ported from.
   zxing-corpus:
     enabled: true

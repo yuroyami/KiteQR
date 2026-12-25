@@ -37,6 +37,14 @@ open class FinderPatternFinder(
 ) {
 
   private val possibleCenters: MutableList<FinderPattern> = ArrayList()
+
+  // A noisy image has thousands of candidates, so the scan must not walk the whole list for each new one.
+  /** The indices of [possibleCenters], grouped by the rows that their Y coordinates are in. */
+  private val centersByRow: Array<MutableList<Int>> =
+      Array(image.getHeight() / ROWS_PER_GROUP + 1) { ArrayList() }
+
+  /** How many of [possibleCenters] were seen at least [CENTER_QUORUM] times. */
+  private var confirmedCenters: Int = 0
   private var hasSkipped: Boolean = false
   private val crossCheckStateCount: IntArray = IntArray(5)
 
@@ -443,18 +451,24 @@ open class FinderPatternFinder(
       centerJ = crossCheckHorizontal(centerJ.toInt(), centerI.toInt(), stateCount[2], stateCountTotal)
       if (!centerJ.isNaN() && crossCheckDiagonal(centerI.toInt(), centerJ.toInt())) {
         val estimatedModuleSize = stateCountTotal / 7.0f
-        var found = false
-        for (index in possibleCenters.indices) {
+        // Look for about the same center and module size:
+        val index = findCenter(estimatedModuleSize, centerI, centerJ)
+        if (index >= 0) {
           val center = possibleCenters[index]
-          // Look for about the same center and module size:
-          if (center.aboutEquals(estimatedModuleSize, centerI, centerJ)) {
-            possibleCenters[index] = center.combineEstimate(centerI, centerJ, estimatedModuleSize)
-            found = true
-            break
+          val combined = center.combineEstimate(centerI, centerJ, estimatedModuleSize)
+          possibleCenters[index] = combined
+          if (combined.getCount() == CENTER_QUORUM) {
+            confirmedCenters++
           }
-        }
-        if (!found) {
+          val oldGroup = rowGroup(center.getY())
+          val newGroup = rowGroup(combined.getY())
+          if (newGroup != oldGroup) {
+            centersByRow[oldGroup].remove(index)
+            centersByRow[newGroup].add(index)
+          }
+        } else {
           val point = FinderPattern(centerJ, centerI, estimatedModuleSize)
+          centersByRow[rowGroup(centerI)].add(possibleCenters.size)
           possibleCenters.add(point)
           resultPointCallback?.foundPossibleResultPoint(point)
         }
@@ -465,14 +479,31 @@ open class FinderPatternFinder(
   }
 
   /**
+   * @return index of the first of [possibleCenters] with about this center and module size, or -1
+   */
+  private fun findCenter(moduleSize: Float, centerI: Float, centerJ: Float): Int {
+    var first = -1
+    // One row more on both sides makes up for the rounding of the sums
+    for (group in rowGroup(centerI - moduleSize - 1)..rowGroup(centerI + moduleSize + 1)) {
+      for (index in centersByRow[group]) {
+        if ((first < 0 || index < first) && possibleCenters[index].aboutEquals(moduleSize, centerI, centerJ)) {
+          first = index
+        }
+      }
+    }
+    return first
+  }
+
+  private fun rowGroup(y: Float): Int = (y.toInt() / ROWS_PER_GROUP).coerceIn(0, centersByRow.size - 1)
+
+  /**
    * @return number of rows we could safely skip during scanning, based on the first
    *         two finder patterns that have been located. In some cases their position will
    *         allow us to infer that the third pattern must lie below a certain point farther
    *         down in the image.
    */
   private fun findRowSkip(): Int {
-    val max = possibleCenters.size
-    if (max <= 1) {
+    if (confirmedCenters < 2) {
       return 0
     }
     var firstConfirmedCenter: ResultPoint? = null
@@ -501,17 +532,15 @@ open class FinderPatternFinder(
    *         candidates is "pretty similar"
    */
   private fun haveMultiplyConfirmedCenters(): Boolean {
-    var confirmedCount = 0
+    if (confirmedCenters < 3) {
+      return false
+    }
     var totalModuleSize = 0.0f
     val max = possibleCenters.size
     for (pattern in possibleCenters) {
       if (pattern.getCount() >= CENTER_QUORUM) {
-        confirmedCount++
         totalModuleSize += pattern.getEstimatedModuleSize()
       }
-    }
-    if (confirmedCount < 3) {
-      return false
     }
     // OK, we have at least 3 confirmed centers, but, it's possible that one is a "false positive"
     // and that we need to keep looking. We detect this by asking if the estimated module sizes
@@ -545,12 +574,7 @@ open class FinderPatternFinder(
       }
     }
     if (confirmedCount >= 3 || startSize > MAX_FINDER_PATTERN_CANDIDATES) {
-      val it = possibleCenters.iterator()
-      while (it.hasNext()) {
-        if (it.next().getCount() < CENTER_QUORUM) {
-          it.remove()
-        }
-      }
+      possibleCenters.removeAll { it.getCount() < CENTER_QUORUM }
     }
 
     // A more up-to-date version would be "possibleCenters.sort(moduleComparator);"
@@ -573,8 +597,8 @@ open class FinderPatternFinder(
           val fpk = possibleCenters[k]
           val maxModuleSize = fpk.getEstimatedModuleSize()
           if (maxModuleSize > minModuleSize * 1.4f) {
-            // module size is not similar
-            continue
+            // module size is not similar, and those that follow are larger still
+            break
           }
 
           var a = squares0
@@ -641,6 +665,7 @@ open class FinderPatternFinder(
 
   companion object {
     private const val CENTER_QUORUM = 2
+    private const val ROWS_PER_GROUP = 16
     private const val MAX_FINDER_PATTERN_CANDIDATES = 25
     private val moduleComparator = EstimatedModuleComparator()
     internal const val MIN_SKIP = 3 // 1 pixel/module times 3 modules/center

@@ -84,9 +84,6 @@ class MultiFinderPatternFinder(
       return arrayOf(possibleCenters.toTypedArray())
     }
 
-    // Sort by estimated module size to speed up the upcoming checks
-    possibleCenters.sortWith(ModuleSizeComparator())
-
     /*
      * Now lets start: build a list of tuples of three finder locations that
      *  - feature similar module sizes
@@ -95,62 +92,33 @@ class MultiFinderPatternFinder(
      *  - form a triangle with 90° angle (checked by comparing top right/bottom left distance
      *    with pythagoras)
      *
-     * Note: we allow each point to be used for more than one code region: this might seem
-     * counterintuitive at first, but the performance penalty is not that big. At this point,
+     * Note: we allow each point to be used for more than one code region: at this point,
      * we cannot make a good quality decision whether the three finders actually represent
      * a QR code, or are just by chance laid out so it looks like there might be a QR code there.
      * So, if the layout seems right, lets have the decoder try to decode.
+     *
+     * Every pattern is tried as the top left corner, with the patterns around it. Without a limit, the number of
+     * tuples grows with the third power of the number of patterns, and most of them span several codes.
      */
 
-    val results = ArrayList<Array<FinderPattern>>() // holder for the results
+    val results = ArrayList<Pair<Float, Array<FinderPattern>>>() // the tuples with the length of their two edges
 
-    for (i1 in 0 until (size - 2)) {
-      val p1 = possibleCenters[i1]
-      if (p1 == null) {
-        continue
-      }
-
-      for (i2 in i1 + 1 until (size - 1)) {
-        val p2 = possibleCenters[i2]
-        if (p2 == null) {
-          continue
-        }
-
-        // Compare the expected module sizes; if they are really off, skip
-        val vModSize12 = (p1.getEstimatedModuleSize() - p2.getEstimatedModuleSize()) /
-            min(p1.getEstimatedModuleSize(), p2.getEstimatedModuleSize())
-        val vModSize12A = abs(p1.getEstimatedModuleSize() - p2.getEstimatedModuleSize())
-        if (vModSize12A > DIFF_MODSIZE_CUTOFF && vModSize12 >= DIFF_MODSIZE_CUTOFF_PERCENT) {
-          // break, since elements are ordered by the module size deviation there cannot be
-          // any more interesting elements for the given p1.
-          break
-        }
-
-        for (i3 in i2 + 1 until size) {
-          val p3 = possibleCenters[i3]
-          if (p3 == null) {
+    for (corner in possibleCenters) {
+      val others = nearest(corner, possibleCenters)
+      for (i1 in 0 until others.size - 1) {
+        for (i2 in i1 + 1 until others.size) {
+          val test = arrayOf(corner, others[i1], others[i2])
+          test.sortWith(ModuleSizeComparator())
+          val (p1, p2, p3) = test
+          // Compare the expected module sizes; if they are really off, skip
+          if (differInModuleSize(p1, p2) || differInModuleSize(p2, p3)) {
             continue
           }
 
-          // Compare the expected module sizes; if they are really off, skip
-          val vModSize23 = (p2.getEstimatedModuleSize() - p3.getEstimatedModuleSize()) /
-              min(p2.getEstimatedModuleSize(), p3.getEstimatedModuleSize())
-          val vModSize23A = abs(p2.getEstimatedModuleSize() - p3.getEstimatedModuleSize())
-          if (vModSize23A > DIFF_MODSIZE_CUTOFF && vModSize23 >= DIFF_MODSIZE_CUTOFF_PERCENT) {
-            // break, since elements are ordered by the module size deviation there cannot be
-            // any more interesting elements for the given p1.
-            break
-          }
-
-          val test = arrayOf(p1, p2, p3)
-          @Suppress("UNCHECKED_CAST")
-          ResultPoint.orderBestPatterns(test as Array<ResultPoint>)
-
-          // Calculate the distances: a = topleft-bottomleft, b=topleft-topright, c = diagonal
-          val info = FinderPatternInfo(test)
-          val dA = ResultPoint.distance(info.getTopLeft(), info.getBottomLeft())
-          val dC = ResultPoint.distance(info.getTopRight(), info.getBottomLeft())
-          val dB = ResultPoint.distance(info.getTopLeft(), info.getTopRight())
+          // Calculate the distances: a and b are the edges, c is the diagonal
+          val dA = ResultPoint.distance(corner, others[i1])
+          val dB = ResultPoint.distance(corner, others[i2])
+          val dC = ResultPoint.distance(others[i1], others[i2])
 
           // Check the sizes
           val estimatedModuleCount = (dA + dB) / (p1.getEstimatedModuleSize() * 2.0f)
@@ -175,17 +143,30 @@ class MultiFinderPatternFinder(
           }
 
           // All tests passed!
-          results.add(test)
+          results.add(dA + dB to test)
         }
       }
     }
 
     if (!results.isEmpty()) {
-      return results.toTypedArray()
+      // The smallest first: a larger tuple often consists of patterns of several codes
+      return results.sortedBy { it.first }.map { it.second }.toTypedArray()
     }
 
     // Nothing found!
     throw NotFoundException.getNotFoundInstance()
+  }
+
+  /** The [MAX_NEIGHBORS] patterns that are nearest to [corner], without itself. */
+  private fun nearest(corner: FinderPattern, all: List<FinderPattern>): List<FinderPattern> {
+    val others = all.filter { it !== corner }
+    return if (others.size <= MAX_NEIGHBORS) others
+    else others.sortedBy { ResultPoint.distance(corner, it) }.subList(0, MAX_NEIGHBORS)
+  }
+
+  private fun differInModuleSize(larger: FinderPattern, smaller: FinderPattern): Boolean {
+    val difference = larger.getEstimatedModuleSize() - smaller.getEstimatedModuleSize()
+    return difference > DIFF_MODSIZE_CUTOFF && difference / smaller.getEstimatedModuleSize() >= DIFF_MODSIZE_CUTOFF_PERCENT
   }
 
   @Throws(NotFoundException::class)
@@ -283,6 +264,9 @@ class MultiFinderPatternFinder(
      * estimated modules sizes.
      */
     private const val DIFF_MODSIZE_CUTOFF = 0.5f
+
+    /** How many patterns around a possible top left corner can be the other two corners. */
+    private const val MAX_NEIGHBORS = 24
   }
 
 }

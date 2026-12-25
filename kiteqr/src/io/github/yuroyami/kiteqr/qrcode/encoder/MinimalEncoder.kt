@@ -93,6 +93,9 @@ internal class MinimalEncoder
     private fun encoderIndex(charsetIndex: Int): Int = if (charsetIndex == explicitLatin1) 0 else charsetIndex
 
     fun encode(version: Version?): ResultList {
+        if (!canFit(version ?: Version.getVersionForNumber(40))) {
+            throw WriterException(if (version == null) "Data too big for any version" else "Data too big for requested version")
+        }
         if (version == null) { // compute minimal encoding trying the three version sizes.
             val versions = arrayOf(
                 getVersion(VersionSize.SMALL),
@@ -120,10 +123,28 @@ internal class MinimalEncoder
         } else { // compute minimal encoding for a given version
             val result = encodeSpecificVersion(version)
             if (!Encoder.willFit(result.getSize(), getVersion(getVersionSize(result.getVersion())), ecLevel)) {
-                throw WriterException("Data too big for version$version")
+                throw WriterException("Data too big for requested version")
             }
             return result
         }
+    }
+
+    /** False if the text cannot fit even without headers. The search needs much time and memory for a long text. */
+    private fun canFit(version: Version): Boolean {
+        val codewords = version.getTotalCodewords() - version.getECBlocksForLevel(ecLevel).getTotalECCodewords()
+        val capacity = codewords * 8L * 6
+        var size = 0L // in sixths of a bit
+        for (c in stringToEncode) {
+            size += when {
+                c in '0'..'9' -> 20 // three in ten bits
+                Encoder.getAlphanumericCode(c.code) != -1 -> 33 // two in eleven bits
+                else -> 48 // at least one byte
+            }
+            if (size > capacity) {
+                return false
+            }
+        }
+        return true
     }
 
     fun addEdge(edges: Array<Array<Array<Edge?>>>, position: Int, edge: Edge) {
@@ -163,12 +184,12 @@ internal class MinimalEncoder
         }
 
         val inputLength = stringToEncode.length
-        if (canEncode(Mode.ALPHANUMERIC, stringToEncode[from])) {
+        if (isAlphanumericAt(from)) {
             addEdge(
                 edges, from,
                 Edge(
                     Mode.ALPHANUMERIC, from, 0,
-                    if (from + 1 >= inputLength || !canEncode(Mode.ALPHANUMERIC, stringToEncode[from + 1])) 1 else 2,
+                    if (from + 1 >= inputLength || !isAlphanumericAt(from + 1)) 1 else 2,
                     previous, version
                 )
             )
@@ -186,6 +207,12 @@ internal class MinimalEncoder
                 )
             )
         }
+    }
+
+    /** "%" is left to the other modes in GS1 codes, because it stands for FNC1 in alphanumeric mode. */
+    private fun isAlphanumericAt(index: Int): Boolean {
+        val c = stringToEncode[index]
+        return canEncode(Mode.ALPHANUMERIC, c) && !(isGS1 && c == '%')
     }
 
     fun encodeSpecificVersion(version: Version): ResultList {

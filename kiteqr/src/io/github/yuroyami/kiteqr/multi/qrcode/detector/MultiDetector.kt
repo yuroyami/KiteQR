@@ -33,13 +33,22 @@ import io.github.yuroyami.kiteqr.qrcode.detector.FinderPatternInfo
  */
 class MultiDetector(image: BitMatrix) : Detector(image) {
 
+  /** The triples of finder patterns that could belong to a QR Code, the smallest first. */
   @Throws(NotFoundException::class)
-  fun detectMulti(hints: Map<DecodeHintType, Any?>?): Array<DetectorResult> {
+  internal fun findCandidates(hints: Map<DecodeHintType, Any?>?): Array<FinderPatternInfo> {
     val image = getImage()
     val resultPointCallback =
         if (hints == null) null else hints[DecodeHintType.NEED_RESULT_POINT_CALLBACK] as ResultPointCallback?
     val finder = MultiFinderPatternFinder(image, resultPointCallback)
-    val infos = finder.findMulti(hints)
+    return finder.findMulti(hints)
+  }
+
+  /** Samples the QR Code that has these finder patterns. */
+  internal fun detect(candidate: FinderPatternInfo): DetectorResult = processFinderPatternInfo(candidate)
+
+  @Throws(NotFoundException::class)
+  fun detectMulti(hints: Map<DecodeHintType, Any?>?): Array<DetectorResult> {
+    val infos = findCandidates(hints)
 
     if (infos.isEmpty()) {
       throw NotFoundException.getNotFoundInstance()
@@ -48,7 +57,7 @@ class MultiDetector(image: BitMatrix) : Detector(image) {
     val result = ArrayList<DetectorResult>()
     for (info in infos) {
       try {
-        result.add(processFinderPatternInfo(info))
+        result.add(detect(info))
       } catch (e: ReaderException) {
         // ignore
       }

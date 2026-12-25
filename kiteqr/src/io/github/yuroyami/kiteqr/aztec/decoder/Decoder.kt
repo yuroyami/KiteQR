@@ -98,7 +98,7 @@ class Decoder {
 
     val numDataCodewords = ddata!!.getNbDatablocks()
     val numCodewords = rawbits.size / codewordSize
-    if (numCodewords < numDataCodewords) {
+    if (numDataCodewords < 1 || numCodewords < numDataCodewords) {
       throw FormatException.getFormatInstance()
     }
     var offset = rawbits.size % codewordSize
@@ -156,10 +156,16 @@ class Decoder {
    *
    * @return the array of bits
    */
+  @Throws(FormatException::class)
   private fun extractBits(matrix: BitMatrix): BooleanArray {
     val compact = ddata!!.isCompact()
     val layers = ddata!!.getNbLayers()
     val baseMatrixSize = (if (compact) 11 else 14) + layers * 4 // not including alignment lines
+    val matrixSize = if (compact) baseMatrixSize else baseMatrixSize + 1 + 2 * ((baseMatrixSize / 2 - 1) / 15)
+    if (matrix.getHeight() != matrixSize || matrix.getWidth() != matrixSize) {
+      // The layer count fixes the size of the matrix
+      throw FormatException.getFormatInstance()
+    }
     val alignmentMap = IntArray(baseMatrixSize)
     val rawbits = BooleanArray(totalBitsInLayer(layers, compact))
 
@@ -168,7 +174,6 @@ class Decoder {
         alignmentMap[i] = i
       }
     } else {
-      val matrixSize = baseMatrixSize + 1 + 2 * ((baseMatrixSize / 2 - 1) / 15)
       val origCenter = baseMatrixSize / 2
       val center = matrixSize / 2
       for (i in 0 until origCenter) {

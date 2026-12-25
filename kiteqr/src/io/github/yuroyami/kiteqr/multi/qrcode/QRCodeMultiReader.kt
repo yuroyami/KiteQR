@@ -31,6 +31,7 @@ import io.github.yuroyami.kiteqr.multi.MultipleBarcodeReader
 import io.github.yuroyami.kiteqr.multi.qrcode.detector.MultiDetector
 import io.github.yuroyami.kiteqr.qrcode.QRCodeReader
 import io.github.yuroyami.kiteqr.qrcode.decoder.QRCodeDecoderMetaData
+import io.github.yuroyami.kiteqr.qrcode.detector.FinderPattern
 
 /**
  * This implementation can detect and decode multiple QR Codes in an image.
@@ -44,9 +45,16 @@ class QRCodeMultiReader : QRCodeReader(), MultipleBarcodeReader {
 
     override fun decodeMultiple(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Array<Result> {
         var results: MutableList<Result> = ArrayList()
-        val detectorResults: Array<DetectorResult> = MultiDetector(image.getBlackMatrix()).detectMulti(hints)
-        for (detectorResult in detectorResults) {
+        val detector = MultiDetector(image.getBlackMatrix())
+        // Finder patterns that belong to a code that was read. The other candidates with them cannot be codes.
+        val done = HashSet<FinderPattern>()
+        for (candidate in detector.findCandidates(hints)) {
+            val patterns = listOf(candidate.getTopLeft(), candidate.getTopRight(), candidate.getBottomLeft())
+            if (patterns.any { it in done }) {
+                continue
+            }
             try {
+                val detectorResult: DetectorResult = detector.detect(candidate)
                 val decoderResult: DecoderResult = getDecoder().decode(detectorResult.getBits(), hints)
                 val points: Array<ResultPoint> = detectorResult.getPoints()
                 // If the code was mirrored: swap the bottom-left and the top-right points.
@@ -80,6 +88,7 @@ class QRCodeMultiReader : QRCodeReader(), MultipleBarcodeReader {
                 result.putMetadata(ResultMetadataType.SYMBOLOGY_IDENTIFIER, "]Q" + decoderResult.getSymbologyModifier())
 
                 results.add(result)
+                done.addAll(patterns)
             } catch (re: ReaderException) {
                 // ignore and continue
             }

@@ -83,6 +83,7 @@ internal object DecodedBitStreamParser {
                         hasFNC1second = true // symbology detection
                         // We do little with FNC1 except alter the parsed result a bit according to the spec
                         fc1InEffect = true
+                        decodeApplicationIndicator(bits, result)
                     }
                     Mode.STRUCTURED_APPEND -> {
                         if (bits.available() < 16) {
@@ -156,6 +157,23 @@ internal object DecodedBitStreamParser {
             parityData,
             symbologyModifier
         )
+    }
+
+    /**
+     * See ISO/IEC 18004, FNC1 in second position: the mode indicator is followed by 8 bits, which stand for a number
+     * from 00 to 99 or, plus 100, for a letter.
+     */
+    private fun decodeApplicationIndicator(bits: BitSource, result: StringBuilder) {
+        val indicator = bits.readBits(8)
+        if (indicator < 100) {
+            result.append('0' + indicator / 10).append('0' + indicator % 10)
+        } else {
+            val letter = (indicator - 100).toChar()
+            if (letter !in 'A'..'Z' && letter !in 'a'..'z') {
+                throw FormatException.getFormatInstance()
+            }
+            result.append(letter)
+        }
     }
 
     /**

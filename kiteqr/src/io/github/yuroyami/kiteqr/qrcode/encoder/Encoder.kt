@@ -87,15 +87,24 @@ object Encoder {
             encoding = StringUtils.requireCharset(hints!![EncodeHintType.CHARACTER_SET])
         }
 
+        val requestedVersion = if (hints != null && hints.containsKey(EncodeHintType.QR_VERSION)) {
+            Version.getVersionForNumber(hints[EncodeHintType.QR_VERSION].toString().toInt())
+        } else {
+            null
+        }
+
         if (hasCompactionHint) {
             mode = Mode.BYTE
 
             val priorityEncoding = if (encoding == DEFAULT_BYTE_MODE_ENCODING) null else encoding
-            val rn = MinimalEncoder.encode(content, null, priorityEncoding, hasGS1FormatHint, ecLevel)
+            val rn = MinimalEncoder.encode(content, requestedVersion, priorityEncoding, hasGS1FormatHint, ecLevel)
 
             headerAndDataBits = BitArray()
             rn.getBits(headerAndDataBits)
-            version = rn.getVersion()
+            version = requestedVersion ?: rn.getVersion()
+            if (!willFit(headerAndDataBits.getSize(), version, ecLevel)) {
+                throw WriterException("Data too big for requested version")
+            }
 
         } else {
 
@@ -127,11 +136,12 @@ object Encoder {
             // Collect data within the main segment, separately, to count its size if needed. Don't add it to
             // main payload yet.
             val dataBits = BitArray()
-            appendBytes(content, mode, dataBits, encoding)
+            // A single "%" is the separator FNC1 in the alphanumeric mode of GS1 codes
+            val data = if (hasGS1FormatHint && mode == Mode.ALPHANUMERIC) content.replace("%", "%%") else content
+            appendBytes(data, mode, dataBits, encoding)
 
-            if (hints != null && hints.containsKey(EncodeHintType.QR_VERSION)) {
-                val versionNumber = hints[EncodeHintType.QR_VERSION].toString().toInt()
-                version = Version.getVersionForNumber(versionNumber)
+            if (requestedVersion != null) {
+                version = requestedVersion
                 val bitsNeeded = calculateBitsNeeded(mode, headerBits, dataBits, version)
                 if (!willFit(bitsNeeded, version, ecLevel)) {
                     throw WriterException("Data too big for requested version")
@@ -143,7 +153,7 @@ object Encoder {
             headerAndDataBits = BitArray()
             headerAndDataBits.appendBitArray(headerBits)
             // Find "length" of main segment and write it
-            val numLetters = if (mode == Mode.BYTE) dataBits.getSizeInBytes() else content.length
+            val numLetters = if (mode == Mode.BYTE) dataBits.getSizeInBytes() else data.length
             appendLengthInfo(numLetters, version, mode, headerAndDataBits)
             // Put data together into the overall payload
             headerAndDataBits.appendBitArray(dataBits)

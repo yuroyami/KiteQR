@@ -58,3 +58,15 @@ it here:
 
 The image tests turn pixels into luminance with the weights of upstream's `BufferedImageLuminanceSource`, because the
 thresholds were set with those. `RGBLuminanceSource` weighs the colours differently and reads slightly fewer images.
+
+## Releasing
+
+The workflow `.github/workflows/publish.yml` builds both libraries, signs them and sends them to Maven Central.
+
+1. Set the same new version in `kiteqr/module.yaml` and `kiteqr-compose/module.yaml`, and in the install instructions.
+2. Add the version to `CHANGELOG.md`.
+3. Wait until the workflow `Tests` passes on `main`.
+4. Run the workflow `Publish` by hand with `dry_run` on. It builds, signs and checks everything, and uploads nothing.
+5. Publish a GitHub release with the tag `v<version>`. This starts the upload.
+
+Warning: Maven Central publishes the release as soon as its checks pass. A published version cannot be changed or removed.

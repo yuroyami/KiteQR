@@ -1,0 +1,129 @@
+name: Publish
+
+# Builds both libraries on one Mac, signs them and sends them to Maven Central as one deployment.
+# It runs when a GitHub release is published. A run by hand is a dry run by default: it builds, signs and
+# checks the zip, but does not upload it. The tests run in test.yml, not here.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build, sign and check the zip without uploading it
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Two uploads of one version must never run at the same time.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+  MODULES: kiteqr kiteqr-compose
+
+# The secrets sit on the steps that sign or upload, so the steps that download and run the toolchain never see them.
+jobs:
+  publish:
+    name: Publish to Maven Central
+    # Apple targets build only on a Mac, and a release publishes every target from one build.
+    runs-on: macos-26
+    timeout-minutes: 300
+    steps:
+      # Without this, a missing secret shows only after the long compile.
+      - name: Check that the secrets are set
+        env:
+          ALL_SET: ${{ secrets.SIGNING_KEY != '' && secrets.SIGNING_KEY_PASSWORD != '' && secrets.MAVEN_CENTRAL_USERNAME != '' && secrets.MAVEN_CENTRAL_PASSWORD != '' }}
+        run: |
+          if [ "$ALL_SET" != true ]; then
+            echo "::error::set the secrets MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD, SIGNING_KEY and SIGNING_KEY_PASSWORD"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: |
+          for m in $MODULES; do
+            awk '/^  publishing:/ { found = 1 } found && /^    version:/ { print $2; exit }' "$m/module.yaml"
+          done | sort -u > "$RUNNER_TEMP/versions"
+          if [ "$(wc -l < "$RUNNER_TEMP/versions" | tr -d ' ')" != 1 ]; then
+            echo "::error::the modules do not have the same version"
+            cat "$RUNNER_TEMP/versions"
+            exit 1
+          fi
+          version=$(cat "$RUNNER_TEMP/versions")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Publishing KiteQR $version"
+
+      - name: Check that the tag names the version
+        if: ${{ github.event_name == 'release' }}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$TAG" != "$VERSION" ] && [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::the release tag $TAG does not name version $VERSION of the modules"
+            exit 1
+          fi
+
+      - name: Cache the Kotlin Toolchain downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/JetBrains/Kotlin
+          key: kotlin-publish-${{ hashFiles('kotlin', 'project.yaml', '**/module.yaml', 'build-plugins/**/plugin.yaml') }}
+          restore-keys: kotlin-publish-
+
+      - name: Install the Android SDK platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
+
+      # The toolchain starts one 3 GB compiler for each native target with no limit, and the runner has 7 GB.
+      # So each call compiles one module for one target. The later steps reuse the results.
+      - name: Compile each target on its own
+        run: |
+          ./kotlin show tasks > "$RUNNER_TEMP/tasks"
+          for m in $MODULES; do
+            tasks=$(sed -nE "s/^task (:$m:compile([A-Za-z0-9]+Release|Js|WasmJs|WasmWasi)) .*$/\1/p" "$RUNNER_TEMP/tasks" | grep -vE 'Test|AndroidRelease$')
+            test -n "$tasks"
+            for task in $tasks; do
+              echo "::group::$task"
+              ./kotlin task "$task"
+              echo "::endgroup::"
+            done
+            ./kotlin task ":$m:assembleMetadata"
+          done
+
+      # The toolchain alone uploads one deployment for each module. The script merges the zips,
+      # so Central publishes the whole release or nothing.
+      - name: Build and sign the Maven Central zip
+        env:
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY_PASSPHRASE: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          # The module names split into words on purpose.
+          # shellcheck disable=SC2086
+          .github/scripts/central-zip.sh build/central-bundle.zip $MODULES
+
+      - name: Check the zip
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The module names split into words on purpose.
+          # shellcheck disable=SC2086
+          python3 .github/scripts/check-central-zip.py build/central-bundle.zip "$VERSION" $MODULES
+
+      # AUTOMATIC: Central publishes the deployment as soon as its own checks pass.
+      - name: Upload to Maven Central
+        if: ${{ github.event_name == 'release' || !inputs.dry_run }}
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: .github/scripts/central-upload.sh build/central-bundle.zip "KiteQR $VERSION" AUTOMATIC

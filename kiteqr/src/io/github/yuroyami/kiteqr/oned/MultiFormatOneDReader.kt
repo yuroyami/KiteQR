@@ -70,7 +70,7 @@ class MultiFormatOneDReader(hints: Map<DecodeHintType, *>?) : OneDReader() {
         }
         if (readers.isEmpty()) {
             readers.add(MultiFormatUPCEANReader(hints))
-            readers.add(Code39Reader())
+            readers.add(Code39Reader(useCode39CheckDigit))
             readers.add(CodaBarReader())
             readers.add(Code93Reader())
             readers.add(Code128Reader())

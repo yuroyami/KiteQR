@@ -28,12 +28,16 @@
 
 package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
+import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
 internal abstract class AI01weightDecoder internal constructor(information: BitArray) : AI01decoder(information) {
 
   fun encodeCompressedWeight(buf: StringBuilder, currentPos: Int, weightSize: Int) {
     val originalWeightNumeric = this.getGeneralDecoder().extractNumericValueFromBitArray(currentPos, weightSize)
+    if (originalWeightNumeric > 999999) {
+      throw NotFoundException.getNotFoundInstance() // a reading error
+    }
     addWeightCode(buf, originalWeightNumeric)
 
     val weightNumeric = checkWeight(originalWeightNumeric)

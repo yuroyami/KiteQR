@@ -103,7 +103,7 @@ class CodaBarReader : OneDReader() {
             decodeRowResult.deleteAt(0)
         }
 
-        var runningCount = 0
+        var runningCount = row.getNextUnset(0) // the counters start there
         for (i in 0 until startOffset) {
             runningCount += counters[i]
         }

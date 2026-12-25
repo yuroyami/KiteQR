@@ -36,7 +36,7 @@ internal class AI01392xDecoder internal constructor(information: BitArray) : AI0
 
   @Throws(NotFoundException::class, FormatException::class)
   override fun parseInformation(): String {
-    if (this.getInformation().getSize() < HEADER_SIZE + GTIN_SIZE) {
+    if (this.getInformation().getSize() < HEADER_SIZE + GTIN_SIZE + LAST_DIGIT_SIZE) {
       throw NotFoundException.getNotFoundInstance()
     }
 

@@ -74,7 +74,7 @@ abstract class ResultParser {
         private val DIGITS = Regex("\\d+")
         private val AMPERSAND = Regex("&")
         private val EQUALS = Regex("=")
-        private const val BYTE_ORDER_MARK = "﻿"
+        private const val BYTE_ORDER_MARK = "\uFEFF"
 
         val EMPTY_STR_ARRAY: Array<String?> = arrayOfNulls(0)
 

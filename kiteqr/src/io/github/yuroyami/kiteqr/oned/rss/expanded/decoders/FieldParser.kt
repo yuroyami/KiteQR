@@ -55,8 +55,9 @@ internal object FieldParser {
     TWO_DIGIT_DATA_LENGTH["30"] = DataLength.variable(8)
     TWO_DIGIT_DATA_LENGTH["37"] = DataLength.variable(8)
     //internal company codes
-    for (i in 90..99) {
-      TWO_DIGIT_DATA_LENGTH[i.toString()] = DataLength.variable(30)
+    TWO_DIGIT_DATA_LENGTH["90"] = DataLength.variable(30)
+    for (i in 91..99) {
+      TWO_DIGIT_DATA_LENGTH[i.toString()] = DataLength.variable(90)
     }
 
     THREE_DIGIT_DATA_LENGTH["235"] = DataLength.variable(28)

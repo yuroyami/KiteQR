@@ -146,7 +146,7 @@ internal class EANManufacturerOrgSupport {
         add(intArrayOf(850), "CU")
         add(intArrayOf(858), "SK")
         add(intArrayOf(859), "CZ")
-        add(intArrayOf(860), "YU")
+        add(intArrayOf(860), "RS")
         add(intArrayOf(865), "MN")
         add(intArrayOf(867), "KP")
         add(intArrayOf(868, 869), "TR")
@@ -160,7 +160,7 @@ internal class EANManufacturerOrgSupport {
         add(intArrayOf(899), "ID")
         add(intArrayOf(900, 919), "AT")
         add(intArrayOf(930, 939), "AU")
-        add(intArrayOf(940, 949), "AZ")
+        add(intArrayOf(940, 949), "NZ")
         add(intArrayOf(955), "MY")
         add(intArrayOf(958), "MO")
     }

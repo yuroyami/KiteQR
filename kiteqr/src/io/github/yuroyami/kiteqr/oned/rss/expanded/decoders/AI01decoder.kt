@@ -28,6 +28,7 @@
 
 package io.github.yuroyami.kiteqr.oned.rss.expanded.decoders
 
+import io.github.yuroyami.kiteqr.NotFoundException
 import io.github.yuroyami.kiteqr.common.BitArray
 
 internal abstract class AI01decoder internal constructor(information: BitArray) : AbstractExpandedDecoder(information) {
@@ -43,6 +44,9 @@ internal abstract class AI01decoder internal constructor(information: BitArray) 
   fun encodeCompressedGtinWithoutAI(buf: StringBuilder, currentPos: Int, initialBufferPosition: Int) {
     for (i in 0 until 4) {
       val currentBlock = this.getGeneralDecoder().extractNumericValueFromBitArray(currentPos + 10 * i, 10)
+      if (currentBlock > 999) {
+        throw NotFoundException.getNotFoundInstance() // a reading error, because ten bits stand for three digits
+      }
       if (currentBlock / 100 == 0) {
         buf.append('0')
       }

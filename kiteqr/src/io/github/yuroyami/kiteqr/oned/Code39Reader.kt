@@ -263,7 +263,7 @@ constructor(
                         throw FormatException.getFormatInstance()
                     }
                     val next = encoded[i + 1]
-                    var decodedChar = ' '
+                    var decodedChar = '\u0000'
                     when (c) {
                         '+' ->
                             // +A to +Z map to a to z

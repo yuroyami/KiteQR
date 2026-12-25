@@ -36,7 +36,7 @@ internal class AI01393xDecoder internal constructor(information: BitArray) : AI0
 
   @Throws(NotFoundException::class, FormatException::class)
   override fun parseInformation(): String {
-    if (this.getInformation().getSize() < HEADER_SIZE + GTIN_SIZE) {
+    if (this.getInformation().getSize() < HEADER_SIZE + GTIN_SIZE + LAST_DIGIT_SIZE + FIRST_THREE_DIGITS_SIZE) {
       throw NotFoundException.getNotFoundInstance()
     }
 
@@ -53,6 +53,9 @@ internal class AI01393xDecoder internal constructor(information: BitArray) : AI0
 
     val firstThreeDigits = this.getGeneralDecoder().extractNumericValueFromBitArray(
         HEADER_SIZE + GTIN_SIZE + LAST_DIGIT_SIZE, FIRST_THREE_DIGITS_SIZE)
+    if (firstThreeDigits > 999) {
+      throw NotFoundException.getNotFoundInstance() // a reading error
+    }
     if (firstThreeDigits / 100 == 0) {
       buf.append('0')
     }

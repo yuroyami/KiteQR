@@ -50,9 +50,9 @@ abstract class OneDReader : Reader {
             if (tryHarder && image.isRotateSupported()) {
                 val rotatedImage = image.rotateCounterClockwise()
                 val result = doDecode(rotatedImage, hints)
-                // Record that we found it rotated 90 degrees CCW / 270 degrees CW
+                // The turn above undid a clockwise turn of 90 degrees
                 val metadata = result.getResultMetadata()
-                var orientation = 270
+                var orientation = 90
                 if (metadata != null && metadata.containsKey(ResultMetadataType.ORIENTATION)) {
                     // But if we found it reversed in doDecode(), add in that result here:
                     orientation = (orientation +
@@ -152,8 +152,9 @@ abstract class OneDReader : Reader {
                         // And remember to flip the result points horizontally.
                         val points = result.getResultPoints()
                         if (points != null) {
-                            points[0] = ResultPoint(width - points[0].getX() - 1, points[0].getY())
-                            points[1] = ResultPoint(width - points[1].getX() - 1, points[1].getY())
+                            for (i in points.indices) {
+                                points[i] = ResultPoint(width - points[i].getX() - 1, points[i].getY())
+                            }
                         }
                     }
                     return result

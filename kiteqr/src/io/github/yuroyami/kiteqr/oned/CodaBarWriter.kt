@@ -66,7 +66,7 @@ class CodaBarWriter : OneDimensionalCodeWriter() {
         // The start character and the end character are decoded to 10 length each.
         var resultLength = 20
         for (i in 1 until contents.length - 1) {
-            if (contents[i].isDigit() || contents[i] == '-' || contents[i] == '$') {
+            if (contents[i] in '0'..'9' || contents[i] == '-' || contents[i] == '$') {
                 resultLength += 9
             } else if (CodaBarReader.arrayContains(CHARS_WHICH_ARE_TEN_LENGTH_EACH_AFTER_DECODED, contents[i])) {
                 resultLength += 10

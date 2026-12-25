@@ -61,6 +61,9 @@ internal class AI013x0x1xDecoder internal constructor(
     if (numericDate == 38400) {
       return
     }
+    if (numericDate > 38400) {
+      throw NotFoundException.getNotFoundInstance() // a reading error
+    }
 
     buf.append('(')
     buf.append(this.dateCode)

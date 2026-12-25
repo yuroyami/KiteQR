@@ -17,7 +17,7 @@ dependencies:
   - $compose.ui: exported
   - $compose.foundation
   # The pixels layer of KiteCanvas: the ImageBitmap of toImageBitmap and the PixelBuffer of the scan input.
-  - io.github.yuroyami:kitecanvas-pixels-compose:0.3.0: exported
+  - io.github.yuroyami:kitecanvas-pixels-compose:0.4.0: exported
 
 # The Skia runtime of the JVM tests on an Apple silicon Mac: the version that Compose Multiplatform 1.13.0 uses.
 test-dependencies@jvm:

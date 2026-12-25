@@ -142,6 +142,8 @@ println("${result.getBarcodeFormat()}: ${result.getText()}")
 ARGB, `GrayscaleLuminanceSource` for raw luminance bytes,
 `PlanarYUVLuminanceSource` for camera frames, and `InvertedLuminanceSource`.
 `LuminanceSource` is an abstract class, so subclass it for anything else.
+For a PNG file, `decodePng(bytes).toLuminanceSource()` works on every target (on
+`main`, not in 0.1.0).
 `Qr.decode` is the shorthand for the QR-only case. Catch `ReaderException`: it
 throws `NotFoundException` when it finds nothing, and `ChecksumException` or
 `FormatException` when it finds a code that is too damaged to read.

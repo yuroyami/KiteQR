@@ -28,7 +28,7 @@ internal object Png {
 
     private const val MAX_STORED = 0xFFFF
 
-    private val SIGNATURE = byteArrayOf(
+    internal val SIGNATURE = byteArrayOf(
         137.toByte(), 80, 78, 71, 13, 10, 26, 10,
     )
 
@@ -104,14 +104,19 @@ internal object Png {
         c
     }
 
-    private fun crc32(type: ByteArray, data: ByteArray): Int {
-        var c = -1 // 0xFFFFFFFF
-        for (b in type) c = CRC_TABLE[(c xor b.toInt()) and 0xFF] xor (c ushr 8)
-        for (b in data) c = CRC_TABLE[(c xor b.toInt()) and 0xFF] xor (c ushr 8)
-        return c.inv()
+    private fun crc32(type: ByteArray, data: ByteArray): Int =
+        updateCrc(updateCrc(-1, type, 0, type.size), data, 0, data.size).inv()
+
+    /** The CRC-32 of the bytes from [start] to before [end]. */
+    internal fun crc32(data: ByteArray, start: Int, end: Int): Int = updateCrc(-1, data, start, end).inv()
+
+    private fun updateCrc(crc: Int, data: ByteArray, start: Int, end: Int): Int {
+        var c = crc
+        for (i in start until end) c = CRC_TABLE[(c xor data[i].toInt()) and 0xFF] xor (c ushr 8)
+        return c
     }
 
-    private fun adler32(data: ByteArray): Int {
+    internal fun adler32(data: ByteArray): Int {
         val mod = 65521
         var a = 1
         var b = 0

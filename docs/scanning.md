@@ -8,6 +8,22 @@ Decoding works from any `LuminanceSource`. KiteQR ships several:
 - `InvertedLuminanceSource(...)` wraps another source and flips its luminance.
 - `LuminanceSource` is an abstract class. Subclass it for anything else.
 
+## A PNG file
+
+```kotlin
+import io.github.yuroyami.kiteqr.render.decodePng
+import io.github.yuroyami.kiteqr.render.toLuminanceSource
+
+val source = decodePng(pngBytes).toLuminanceSource()
+```
+
+`decodePng` reads every kind of PNG file on every target, with no image library.
+Transparent pixels count as white. A file that is not a PNG, or is truncated or
+damaged, throws `IllegalArgumentException`. For JPEG and other formats, decode the
+image with your platform and pass its pixels to `RGBLuminanceSource`.
+
+> Not in 0.1.0. `decodePng` is on `main` and comes with the next release.
+
 ## A single QR
 
 ```kotlin

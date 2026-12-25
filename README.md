@@ -264,11 +264,11 @@ frames, so try KiteQR with your own images before you depend on it.
 
 ### Not every target runs every test
 
-The JVM and linuxX64 pass with all images. JS and wasmJs in Node pass with a
-selection of 80 images, and wasmWasi and wasmJs in a browser pass without images.
-The [test workflow](.github/workflows/test.yml) is set up to run the macOS,
-Windows and iOS simulator tests too. The other targets compile, but no test runs
-on them.
+The JVM, linuxX64, macosArm64 and mingwX64 (Windows) pass with all images. JS and
+wasmJs in Node pass with a selection of 80 images, and wasmWasi and wasmJs in a
+browser pass without images. The [test workflow](.github/workflows/test.yml) runs
+all of these, and the iOS simulator with the same selection. The other targets
+compile, but no test runs on them.
 
 ### Smaller things
 

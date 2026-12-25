@@ -6,9 +6,9 @@
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.yuroyami:kiteqr:0.1.0")
+            implementation("io.github.yuroyami:kiteqr:0.2.0")
             // optional, for drawing onto Compose surfaces:
-            // implementation("io.github.yuroyami:kiteqr-compose:0.1.0")
+            // implementation("io.github.yuroyami:kiteqr-compose:0.2.0")
         }
     }
 }
@@ -16,7 +16,7 @@ kotlin {
 
 The core has a single transitive dependency, `kotlin-stdlib`. It also works in a
 plain Android or JVM project. Add it to your normal `dependencies { }` block.
-On the JVM, 0.1.0 needs Java 21 or newer, and later versions need Java 11.
+On the JVM, it needs Java 11 or newer.
 
 ## Generate a QR code
 

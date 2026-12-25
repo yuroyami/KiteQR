@@ -7,7 +7,7 @@ artifact.
 Add it alongside the core:
 
 ```kotlin
-implementation("io.github.yuroyami:kiteqr-compose:0.1.0")
+implementation("io.github.yuroyami:kiteqr-compose:0.2.0")
 ```
 
 It builds for fewer targets than the core, and its Android `minSdk` is 24 rather

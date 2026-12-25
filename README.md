@@ -48,9 +48,9 @@ val text: String? = Qr.decode(RGBLuminanceSource(w, h, pixels)).getText()
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.yuroyami:kiteqr:0.1.0")
+            implementation("io.github.yuroyami:kiteqr:0.2.0")
             // Optional Compose Multiplatform binding.
-            implementation("io.github.yuroyami:kiteqr-compose:0.1.0")
+            implementation("io.github.yuroyami:kiteqr-compose:0.2.0")
         }
     }
 }
@@ -60,15 +60,16 @@ With the Kotlin Toolchain, in `module.yaml`:
 
 ```yaml
 dependencies:
-  - io.github.yuroyami:kiteqr:0.1.0
+  - io.github.yuroyami:kiteqr:0.2.0
   # Optional Compose Multiplatform binding.
-  - io.github.yuroyami:kiteqr-compose:0.1.0
+  - io.github.yuroyami:kiteqr-compose:0.2.0
 ```
 
 The core's only dependency is `kotlin-stdlib`. The same artifact works in a
 plain Android or JVM project. You do not have to be using Kotlin Multiplatform.
 
-On the JVM, 0.1.0 needs Java 21 or newer. From the next release on it is Java 11.
+On the JVM, KiteQR needs Java 11 or newer. If you come from 0.1.0, read the
+[changelog](CHANGELOG.md) first: some results and exceptions are different.
 
 ## Two API shapes
 
@@ -142,8 +143,7 @@ println("${result.getBarcodeFormat()}: ${result.getText()}")
 ARGB, `GrayscaleLuminanceSource` for raw luminance bytes,
 `PlanarYUVLuminanceSource` for camera frames, and `InvertedLuminanceSource`.
 `LuminanceSource` is an abstract class, so subclass it for anything else.
-For a PNG file, `decodePng(bytes).toLuminanceSource()` works on every target (on
-`main`, not in 0.1.0).
+For a PNG file, `decodePng(bytes).toLuminanceSource()` works on every target.
 `Qr.decode` is the shorthand for the QR-only case. Catch `ReaderException`: it
 throws `NotFoundException` when it finds nothing, and `ChecksumException` or
 `FormatException` when it finds a code that is too damaged to read.
@@ -185,8 +185,6 @@ and stays square and centered. It draws all dark modules as one path, so there
 are no anti-aliasing seams between them.
 
 ### Pixels from KiteCanvas
-
-> Not in 0.1.0. These functions are on `main` and come with the next release.
 
 `kiteqr-compose` also hands pixels to and from KiteCanvas, the Kite library for pixel
 buffers. `BitMatrix.toPixelBuffer` draws a code into a `PixelBuffer` of straight ARGB
@@ -280,7 +278,7 @@ compile, but no test runs on them.
   `CalendarParsedResult.getDisplayResult()` renders a fixed `yyyy-MM-dd HH:mm:ss`
   instead of a locale-aware format. See
   [docs/compatibility.md](docs/compatibility.md).
-- 0.1.0 is not a stable API. There is no ABI guard on this repository yet.
+- 0.2.0 is not a stable API. There is no ABI guard on this repository yet.
 
 ## Building
 

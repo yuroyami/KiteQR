@@ -40,7 +40,7 @@ and test images of ZXing, passes on these targets:
 | Targets | Images |
 |---|---|
 | `jvm`, `linuxX64`, `macosArm64`, `mingwX64` | all |
-| `js` and `wasmJs` in Node | a selection of 80 |
+| `js` and `wasmJs` in Node, `iosSimulatorArm64` | a selection of 80 |
 | `wasmWasi`, `wasmJs` in a browser | none, these targets cannot read files |
 
-The test workflow runs them on every push, and the iOS simulator with the selection. The other targets compile, but no test runs on them.
+The test workflow runs them on every push. The other targets compile, but no test runs on them.

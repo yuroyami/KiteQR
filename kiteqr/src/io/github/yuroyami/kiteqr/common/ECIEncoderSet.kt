@@ -141,11 +141,12 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
   }
 
   /**
-   * Whether [s] can be encoded and the bytes also stand for [s]. Shift_JIS maps two characters one way only:
+   * Whether [s] can be encoded and the bytes also stand for [s]. UTF-8 and UTF-16 count for everything, because
+   * they have to take what no other charset can: half a surrogate pair becomes "?" or U+FFFD. Shift_JIS maps two characters one way only:
    * the yen sign U+00A5 becomes 0x5C, which reads as a backslash, and the overline U+203E 0x7E, a tilde.
    */
   private fun canEncode(encoder: KiteCharset, s: String): Boolean {
-    return encoder.canEncode(s) &&
+    return encoder == KiteCharsets.UTF_8 || encoder == KiteCharsets.UTF_16BE || encoder.canEncode(s) &&
         (encoder != StringUtils.SHIFT_JIS_CHARSET || encoder.decode(encoder.encode(s)) == s)
   }
 
@@ -165,7 +166,8 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
       return if (s[index].isHighSurrogate() && index + 1 < s.length && s[index + 1].isLowSurrogate()) 2 else 1
     }
 
-    // List of encoders that potentially encode characters not in ISO-8859-1 in one byte.
+    // List of encoders that potentially encode characters not in ISO-8859-1 in one byte. ISO-8859-10 and -14 are left
+    // out, because the JVM does not have them, so ZXing could not read the symbol there.
     private val ENCODERS: List<KiteCharset> = run {
       val names = arrayOf(
         "IBM437",
@@ -177,10 +179,8 @@ class ECIEncoderSet(stringToEncode: String, priorityCharset: KiteCharset?, fnc1:
         "ISO-8859-7",
         "ISO-8859-8",
         "ISO-8859-9",
-        "ISO-8859-10",
         "ISO-8859-11",
         "ISO-8859-13",
-        "ISO-8859-14",
         "ISO-8859-15",
         "ISO-8859-16",
         "windows-1250",

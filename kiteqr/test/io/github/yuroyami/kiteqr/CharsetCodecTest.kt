@@ -95,10 +95,12 @@ class CharsetCodecTest {
     fun unmappable_astral_char_yields_one_substitute() {
         // Sizing output from UTF-16 length rather than code points produced two
         // '?' bytes for a surrogate pair; the JVM produces one.
-        val latin2 = cs("ISO-8859-2")
-        assertContentEquals(bytes(0x3F), latin2.encode("\uD834\uDD1E"))
-        assertContentEquals(bytes('A'.code, 0x3F, 'B'.code), latin2.encode("A\uD834\uDD1EB"))
-        assertFalse(latin2.canEncode("\uD834\uDD1E"))
+        for (name in listOf("ISO-8859-2", "ISO-8859-1", "US-ASCII", "Shift_JIS")) {
+            val charset = cs(name)
+            assertContentEquals(bytes(0x3F), charset.encode("\uD834\uDD1E"))
+            assertContentEquals(bytes('A'.code, 0x3F, 'B'.code), charset.encode("A\uD834\uDD1EB"))
+            assertFalse(charset.canEncode("\uD834\uDD1E"))
+        }
     }
 
     @Test
@@ -124,6 +126,45 @@ class CharsetCodecTest {
                 )
             }
         }
+    }
+
+    /** The JVM does not have these two, so the parity test cannot check them. */
+    @Test
+    fun iso_8859_10_and_14_match_the_standard() {
+        val upperHalf = mapOf(
+            "ISO-8859-10" to "\u00A0ĄĒĢĪĨĶ§ĻĐŠŦŽ\u00ADŪŊ°ąēģīĩķ·ļđšŧž―ūŋĀÁÂÃÄÅÆĮČÉĘËĖÍÎÏÐŅŌÓÔÕÖŨØŲÚÛÜÝÞßāáâãäåæįčéęëėíîïðņōóôõöũøųúûüýþĸ",
+            "ISO-8859-14" to "\u00A0Ḃḃ£ĊċḊ§Ẁ©ẂḋỲ\u00AD®ŸḞḟĠġṀṁ¶ṖẁṗẃṠỳẄẅṡÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏŴÑÒÓÔÕÖṪØÙÚÛÜÝŶßàáâãäåæçèéêëìíîïŵñòóôõöṫøùúûüýŷÿ",
+        )
+        for ((name, chars) in upperHalf) {
+            val all = ByteArray(256) { it.toByte() }
+            assertEquals((0 until 0xA0).map { it.toChar() }.toCharArray().concatToString() + chars, cs(name).decode(all))
+            assertContentEquals(all, cs(name).encode(cs(name).decode(all)))
+        }
+    }
+
+    @Test
+    fun text_after_a_broken_byte_is_kept() {
+        for ((name, lead) in listOf("Shift_JIS" to 0x82, "EUC-KR" to 0xB0, "Big5" to 0xA4)) {
+            assertEquals("N\uFFFD 5", cs(name).decode(bytes(0x4E, lead, 0x20, 0x35)), name)
+        }
+        assertEquals("\uFFFDA", cs("GB18030").decode(bytes(0x81, 0x30, 0x20, 0x41)))
+        assertEquals("\uFFFD\n", cs("GB18030").decode(bytes(0x81, 0x0A)))
+    }
+
+    @Test
+    fun half_an_emoji_becomes_a_replacement() {
+        for (half in listOf("\uD83D", "\uDE00")) {
+            for (name in listOf("UTF-8", "UTF-16BE")) {
+                assertFalse(cs(name).canEncode("Hi $half!"))
+                assertTrue(cs(name).canEncode("Hi \uD83D\uDE00!"))
+            }
+            assertContentEquals("Hi ?!".encodeToByteArray(), cs("UTF-8").encode("Hi $half!"))
+            assertContentEquals(bytes(0xFF, 0xFD, 0, 0x21), cs("UTF-16BE").encode("$half!"))
+            assertEquals("\uFFFD!", cs("UTF-16BE").decode(bytes(half[0].code shr 8, half[0].code and 0xFF, 0, 0x21)))
+        }
+        assertEquals("a\uFFFDb\uD83D\uDE00", cs("UTF-8").decode(bytes(0x61, 0xED, 0xA0, 0x80, 0x62, 0xF0, 0x9F, 0x98, 0x80)))
+        assertEquals("\uFFFDb\uFFFD", cs("UTF-8").decode(bytes(0xED, 0xA0, 0x62, 0xED, 0xBF)))
+        assertEquals("\uD7FF", cs("UTF-8").decode(bytes(0xED, 0x9F, 0xBF)))
     }
 
     private fun ByteArray.hex(): String =

@@ -4,6 +4,7 @@
 package io.github.yuroyami.kiteqr
 
 import io.github.yuroyami.kiteqr.common.CharacterSetECI
+import io.github.yuroyami.kiteqr.common.ECIEncoderSet
 import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
 import io.github.yuroyami.kiteqr.qrcode.decoder.ErrorCorrectionLevel
 import kotlin.test.Test
@@ -104,5 +105,35 @@ class CharsetEciTest {
         }
 
         assertEquals(text, Qr.decode(RGBLuminanceSource(pxW, pxH, px)).getText())
+    }
+
+    /** ZXing cannot read ISO-8859-10 and ISO-8859-14 on the JVM. */
+    @Test
+    fun writers_do_not_choose_charsets_that_zxing_lacks() {
+        for (text in listOf("d\u0175r a th\u0177", "\u1E02\u1E1F", "\u0112\u0136\u014A\u0168")) {
+            val set = ECIEncoderSet(text, null, -1)
+            for (i in 0 until set.length()) assertTrue(set.getCharsetName(i) !in listOf("ISO-8859-10", "ISO-8859-14"))
+            val m = MultiFormatWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.QR_COMPACT to true, EncodeHintType.MARGIN to 0))
+            assertEquals(text, MultiFormatReader().decode(bitmapOf(m)).getText())
+        }
+    }
+
+    /** Text can be cut in the middle of an emoji. */
+    @Test
+    fun half_an_emoji_does_not_break_a_writer() {
+        for ((format, hints) in listOf(
+            BarcodeFormat.QR_CODE to mapOf(EncodeHintType.CHARACTER_SET to "UTF-8"),
+            BarcodeFormat.QR_CODE to mapOf(EncodeHintType.CHARACTER_SET to "UTF-16BE"),
+            BarcodeFormat.QR_CODE to mapOf(EncodeHintType.QR_COMPACT to true),
+            BarcodeFormat.DATA_MATRIX to mapOf(EncodeHintType.DATA_MATRIX_COMPACT to true),
+            BarcodeFormat.PDF_417 to mapOf(EncodeHintType.PDF417_AUTO_ECI to true),
+            BarcodeFormat.AZTEC to mapOf(EncodeHintType.CHARACTER_SET to "UTF-8"),
+        )) {
+            for (half in listOf("\uD83D", "\uDE00")) {
+                val m = MultiFormatWriter().encode("Hello $half you", format, 0, 0, hints)
+                val text = MultiFormatReader().decode(bitmapOf(m), mapOf(DecodeHintType.TRY_HARDER to true)).getText()!!
+                assertTrue(text == "Hello ? you" || text == "Hello \uFFFD you", "$format $hints: $text")
+            }
+        }
     }
 }

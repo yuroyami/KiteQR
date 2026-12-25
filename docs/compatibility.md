@@ -9,8 +9,8 @@ Automated tests check these results:
 
 - **Charsets.** Every charset table is validated against the JVM's own
   `java.nio.charset` codecs. The check encodes across the whole Basic
-  Multilingual Plane, and decodes every one- and two-byte sequence, for all 21
-  JDK-backed charsets. GB18030's 4-byte sequences, including the supplementary
+  Multilingual Plane, and decodes every one- and two-byte sequence, broken ones
+  included, for all 25 JDK-backed charsets. GB18030's 4-byte sequences, including the supplementary
   planes, are checked as well. See `JvmCharsetParityTest`.
 - **ECI coverage.** A barcode names its character set with an ECI code (Extended
   Channel Interpretation). All 27 `CharacterSetECI` entries resolve to a
@@ -36,6 +36,17 @@ by the reader's UTC offset.
 If you need host-local semantics, read `CalendarParsedResult.getStartTimestamp()`
 as a UTC instant and apply the offset yourself. `kotlinx-datetime` can do this.
 You can also prefer QR payloads that use the trailing-`Z` form.
+
+### Two more character sets for reading
+
+KiteQR can read ISO-8859-10 (ECI 12) and ISO-8859-14 (ECI 16). ZXing cannot on
+the JVM, because the JDK does not have them. The writers do not choose them on
+their own, so ZXing can read what KiteQR writes.
+
+### Broken UTF-16 text loses less
+
+After half a surrogate pair in UTF-16 data, the JVM drops the next character as
+well. KiteQR keeps it.
 
 ### Date rendering is fixed, not locale-aware
 

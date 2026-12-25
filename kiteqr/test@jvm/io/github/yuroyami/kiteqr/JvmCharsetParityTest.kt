@@ -3,12 +3,13 @@
  */
 package io.github.yuroyami.kiteqr
 
+import io.github.yuroyami.kiteqr.common.CharacterSetECI
 import io.github.yuroyami.kiteqr.common.charset.KiteCharsets
-import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -35,21 +36,14 @@ class JvmCharsetParityTest {
         }
     }
 
-    private fun jvmDecode(cs: Charset, bytes: ByteArray): String? {
-        val dec = cs.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-        return try {
-            dec.decode(ByteBuffer.wrap(bytes)).toString()
-        } catch (e: CharacterCodingException) {
-            null
-        }
-    }
-
     private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it) }
 
     /** KiteQR name -> JVM name (identical except where the JDK differs). */
     private val charsets = listOf(
+        "UTF-8" to "UTF-8",
+        "ISO-8859-1" to "ISO-8859-1",
+        "US-ASCII" to "US-ASCII",
+        "UTF-16BE" to "UTF-16BE",
         "ISO-8859-2" to "ISO-8859-2",
         "ISO-8859-3" to "ISO-8859-3",
         "ISO-8859-4" to "ISO-8859-4",
@@ -74,7 +68,7 @@ class JvmCharsetParityTest {
     )
     // ISO-8859-10 and -14 are omitted: this JDK ships no provider for them, so
     // there is nothing to compare against. Their tables come from the Unicode
-    // mapping files and are covered by the common round-trip test.
+    // mapping files, and CharsetCodecTest compares them with a written-out copy.
 
     @Test
     fun encode_matches_the_jvm_across_the_bmp() {
@@ -86,6 +80,7 @@ class JvmCharsetParityTest {
                 if (cp in 0xD800..0xDFFF) continue
                 val expected = jvmEncode(cs, cp) ?: continue
                 val actual = kite.encode(String(Character.toChars(cp)))
+                if (!kite.canEncode(String(Character.toChars(cp)))) problems += "$kiteName canEncode U+%04X".format(cp)
                 if (!expected.contentEquals(actual)) {
                     problems += "$kiteName U+%04X: jvm=%s kite=%s".format(cp, expected.hex(), actual.hex())
                 }
@@ -94,30 +89,70 @@ class JvmCharsetParityTest {
         assertTrue(problems.isEmpty(), "encode drift (${problems.size}):\n" + problems.take(20).joinToString("\n"))
     }
 
+    /** Includes the broken sequences, which `String(bytes, charset)` replaces with U+FFFD. */
     @Test
     fun decode_matches_the_jvm_for_every_one_and_two_byte_sequence() {
         val problems = mutableListOf<String>()
         for ((kiteName, jvmName) in charsets) {
             val cs = Charset.forName(jvmName)
             val kite = assertNotNull(KiteCharsets.forName(kiteName), "no KiteQR charset $kiteName")
-            for (b in 0..255) {
-                val raw = byteArrayOf(b.toByte())
-                val expected = jvmDecode(cs, raw) ?: continue
+            fun check(raw: ByteArray) {
+                val expected = String(raw, cs)
                 val actual = kite.decode(raw)
                 if (expected != actual) problems += "$kiteName ${raw.hex()}: jvm=$expected kite=$actual"
             }
-            for (lead in 0..255) {
-                // A lone byte that already decodes is not a lead byte.
-                if (jvmDecode(cs, byteArrayOf(lead.toByte())) != null) continue
-                for (trail in 0..255) {
-                    val raw = byteArrayOf(lead.toByte(), trail.toByte())
-                    val expected = jvmDecode(cs, raw) ?: continue
-                    val actual = kite.decode(raw)
-                    if (expected != actual) problems += "$kiteName ${raw.hex()}: jvm=$expected kite=$actual"
+            for (b in 0..255) check(byteArrayOf(b.toByte()))
+            for (b in 0..0xFFFF) check(byteArrayOf((b shr 8).toByte(), b.toByte()))
+        }
+        assertTrue(problems.isEmpty(), "decode drift (${problems.size}):\n" + problems.take(20).joinToString("\n"))
+    }
+
+    @Test
+    fun random_bytes_decode_like_the_jvm() {
+        val random = Random(1)
+        // Bytes with a meaning in UTF-8 or GB18030 are frequent, so that long sequences come up
+        val frequent = intArrayOf(0x20, 0x30, 0x39, 0x41, 0x80, 0x81, 0x90, 0x9F, 0xA0, 0xBF, 0xC3, 0xE0, 0xE2, 0xED, 0xF0, 0xF4, 0xFE)
+        val problems = mutableListOf<String>()
+        for ((kiteName, jvmName) in charsets) {
+            if (kiteName == "UTF-16BE") continue // the JVM also drops the character after a lone high surrogate
+            val cs = Charset.forName(jvmName)
+            val kite = assertNotNull(KiteCharsets.forName(kiteName))
+            repeat(20_000) {
+                val raw = ByteArray(random.nextInt(12)) {
+                    (if (random.nextBoolean()) frequent[random.nextInt(frequent.size)] else random.nextInt(256)).toByte()
                 }
+                val expected = String(raw, cs)
+                val actual = kite.decode(raw)
+                if (expected != actual) problems += "$kiteName ${raw.hex()}: jvm=$expected kite=$actual"
             }
         }
         assertTrue(problems.isEmpty(), "decode drift (${problems.size}):\n" + problems.take(20).joinToString("\n"))
+    }
+
+    @Test
+    fun random_text_encodes_like_the_jvm() {
+        val random = Random(2)
+        val problems = mutableListOf<String>()
+        for ((kiteName, jvmName) in charsets) {
+            val cs = Charset.forName(jvmName)
+            val kite = assertNotNull(KiteCharsets.forName(kiteName))
+            repeat(5_000) {
+                val text = String(CharArray(random.nextInt(6)) {
+                    when (random.nextInt(4)) {
+                        0 -> random.nextInt(0xD800, 0xE000).toChar()
+                        1 -> random.nextInt(0x10000).toChar()
+                        else -> random.nextInt(0x180).toChar()
+                    }
+                })
+                val expected = text.toByteArray(cs)
+                val actual = kite.encode(text)
+                if (!expected.contentEquals(actual)) {
+                    problems += "$kiteName ${text.map { "%04X".format(it.code) }}: jvm=${expected.hex()} kite=${actual.hex()}"
+                }
+                if (cs.newEncoder().canEncode(text) != kite.canEncode(text)) problems += "$kiteName canEncode ${text.map { it.code }}"
+            }
+        }
+        assertTrue(problems.isEmpty(), "encode drift (${problems.size}):\n" + problems.take(20).joinToString("\n"))
     }
 
     @Test
@@ -164,6 +199,8 @@ class JvmCharsetParityTest {
         // CharacterSetECI resolves charsets by its enum constant name, so every
         // alias the JVM accepts must resolve in KiteQR too.
         val problems = mutableListOf<String>()
+        val covered = charsets.map { KiteCharsets.forName(it.first) } + listOf("ISO-8859-10", "ISO-8859-14").map(KiteCharsets::forName)
+        for (eci in CharacterSetECI.entries) assertTrue(KiteCharsets.forName(eci.name) in covered, eci.name)
         for ((kiteName, jvmName) in charsets) {
             val cs = Charset.forName(jvmName)
             val expected = KiteCharsets.forName(kiteName)

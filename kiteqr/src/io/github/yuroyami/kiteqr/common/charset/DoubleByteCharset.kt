@@ -151,13 +151,18 @@ internal class DoubleByteCharset(
                             continue
                         }
                     }
+                    // One replacement for the whole broken sequence
                     sb.append(REPLACEMENT_CHAR)
-                    i++
+                    val third = if (i + 2 < length) bytes[offset + i + 2].toInt() and 0xFF else 0
+                    i += minOf(if (third in 0x81..0xFE) 4 else 3, length - i)
                     continue
                 }
                 val c = rows[b]?.get(trail)?.code ?: UNDEFINED_CHAR
                 sb.append(if (c == UNDEFINED_CHAR) REPLACEMENT_CHAR else c.toChar())
-                i += 2
+                // After an undefined pair, read the second byte again if it can start something itself
+                val readAgain = c == UNDEFINED_CHAR &&
+                    (if (hasFourByte) trail < 0x30 else isLead[trail] || singleByte[trail].code != UNDEFINED_CHAR)
+                i += if (readAgain) 1 else 2
             } else {
                 val c = singleByte[b].code
                 sb.append(if (c == UNDEFINED_CHAR) REPLACEMENT_CHAR else c.toChar())

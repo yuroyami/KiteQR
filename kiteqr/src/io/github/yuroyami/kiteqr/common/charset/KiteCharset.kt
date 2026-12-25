@@ -86,12 +86,17 @@ object KiteCharsets {
         reg(
             ISO_8859_1,
             "ISO8859_1", "ISO-8859-1", "ISO_8859-1", "latin1", "l1",
-            "cp819", "csISOLatin1", "iso-ir-100", "8859_1", "ISO8859-1"
+            "cp819", "csISOLatin1", "iso-ir-100", "8859_1", "ISO8859-1",
+            "ISO_8859-1:1987", "819", "IBM-819", "IBM819"
         )
-        reg(US_ASCII, "ASCII", "US-ASCII", "ANSI_X3.4-1968", "ISO646-US", "646", "iso-ir-6")
+        reg(
+            US_ASCII,
+            "ASCII", "US-ASCII", "ANSI_X3.4-1968", "ANSI_X3.4-1986", "ISO646-US", "646", "iso-ir-6", "us", "ascii7",
+            "ISO_646.irv:1983", "ISO_646.irv:1991", "csASCII", "IBM367", "cp367"
+        )
         reg(
             UTF_16BE,
-            "UTF-16BE", "UTF_16BE", "UnicodeBigUnmarked", "UnicodeBig", "X-UTF-16BE"
+            "UTF-16BE", "UTF_16BE", "UnicodeBigUnmarked", "UnicodeBig", "X-UTF-16BE", "ISO-10646-UCS-2"
         )
 
         // Table-driven charsets register their own aliases.
@@ -188,36 +193,76 @@ internal inline fun String.forEachCodePoint(action: (Int) -> Unit) {
     }
 }
 
+/** Whether the surrogate at [index] has its other half next to it. False for any other character. */
+private fun CharSequence.isPairedSurrogate(index: Int): Boolean = when {
+    this[index].isHighSurrogate() -> index + 1 < length && this[index + 1].isLowSurrogate()
+    this[index].isLowSurrogate() -> index > 0 && this[index - 1].isHighSurrogate()
+    else -> false
+}
+
+/** Whether this text has half a surrogate pair, such as an emoji that was cut in two. */
+private fun CharSequence.hasLoneSurrogate(): Boolean = indices.any { this[it].isSurrogate() && !isPairedSurrogate(it) }
+
+private fun String.replaceLoneSurrogates(replacement: Char): String {
+    if (!hasLoneSurrogate()) return this
+    val out = CharArray(length) { if (this[it].isSurrogate() && !isPairedSurrogate(it)) replacement else this[it] }
+    return out.concatToString()
+}
+
+/** One byte per code point up to [max], otherwise '?'. */
+private fun encodeOneByte(text: String, max: Int): ByteArray {
+    val out = ByteArray(text.codePointCount())
+    var o = 0
+    text.forEachCodePoint { out[o++] = (if (it <= max) it else SUBSTITUTE_BYTE).toByte() }
+    return out
+}
+
 // ---------------------------------------------------------------------------
 // Core charset implementations (no tables).
 // ---------------------------------------------------------------------------
 
-/** UTF-8, delegating to the Kotlin stdlib's intrinsic UTF-8 codecs. */
+/**
+ * UTF-8, delegating to the Kotlin stdlib's intrinsic UTF-8 codecs. The platforms treat surrogates
+ * differently there, so they are replaced first, in the way of the JVM.
+ */
 private object Utf8Charset : KiteCharset {
     override val name: String get() = "UTF-8"
 
-    override fun encode(text: String): ByteArray = text.encodeToByteArray()
+    override fun encode(text: String): ByteArray = text.replaceLoneSurrogates(SUBSTITUTE_BYTE.toChar()).encodeToByteArray()
 
     override fun decode(bytes: ByteArray, offset: Int, length: Int): String =
-        bytes.decodeToString(offset, offset + length)
+        withoutSurrogates(bytes, offset, length)?.decodeToString() ?: bytes.decodeToString(offset, offset + length)
 
-    // Every Kotlin String is representable in UTF-8 (lone surrogates are
-    // emitted by encodeToByteArray as the replacement, matching JVM behavior).
-    override fun canEncode(text: String): Boolean = true
+    /** A copy with one U+FFFD for every encoded surrogate (ED A0..BF 80..BF, or cut short), or null if there is none. */
+    private fun withoutSurrogates(bytes: ByteArray, offset: Int, length: Int): ByteArray? {
+        val end = offset + length
+        fun isSurrogate(i: Int) = bytes[i] == 0xED.toByte() && i + 1 < end && (bytes[i + 1].toInt() and 0xE0) == 0xA0
+        if ((offset until end).none(::isSurrogate)) return null
+        val out = ByteArray(length + length / 2 + 3)
+        var o = 0
+        var i = offset
+        while (i < end) {
+            if (isSurrogate(i)) {
+                out[o++] = 0xEF.toByte()
+                out[o++] = 0xBF.toByte()
+                out[o++] = 0xBD.toByte()
+                i += 2
+                if (i < end && (bytes[i].toInt() and 0xC0) == 0x80) i++
+            } else {
+                out[o++] = bytes[i++]
+            }
+        }
+        return out.copyOf(o)
+    }
+
+    override fun canEncode(text: String): Boolean = !text.hasLoneSurrogate()
 }
 
 /** ISO-8859-1 (Latin-1): byte value == code point for 0..255. */
 private object Iso8859_1Charset : KiteCharset {
     override val name: String get() = "ISO-8859-1"
 
-    override fun encode(text: String): ByteArray {
-        val out = ByteArray(text.length)
-        for (i in text.indices) {
-            val c = text[i].code
-            out[i] = (if (c <= 0xFF) c else 0x3F).toByte() // unmappable -> '?'
-        }
-        return out
-    }
+    override fun encode(text: String): ByteArray = encodeOneByte(text, 0xFF)
 
     override fun decode(bytes: ByteArray, offset: Int, length: Int): String {
         val sb = StringBuilder(length)
@@ -234,14 +279,7 @@ private object Iso8859_1Charset : KiteCharset {
 private object UsAsciiCharset : KiteCharset {
     override val name: String get() = "US-ASCII"
 
-    override fun encode(text: String): ByteArray {
-        val out = ByteArray(text.length)
-        for (i in text.indices) {
-            val c = text[i].code
-            out[i] = (if (c <= 0x7F) c else 0x3F).toByte()
-        }
-        return out
-    }
+    override fun encode(text: String): ByteArray = encodeOneByte(text, 0x7F)
 
     override fun decode(bytes: ByteArray, offset: Int, length: Int): String {
         val sb = StringBuilder(length)
@@ -259,7 +297,8 @@ private object UsAsciiCharset : KiteCharset {
 /**
  * UTF-16 big-endian, no BOM (matches StandardCharsets.UTF_16BE). Each char is
  * emitted as two bytes; surrogate pairs are preserved verbatim as two code
- * units, which is exactly how the JVM encodes them.
+ * units, which is exactly how the JVM encodes them. A surrogate without its
+ * other half becomes U+FFFD in both directions.
  */
 private object Utf16BeCharset : KiteCharset {
     override val name: String get() = "UTF-16BE"
@@ -268,7 +307,7 @@ private object Utf16BeCharset : KiteCharset {
         val out = ByteArray(text.length * 2)
         var o = 0
         for (i in text.indices) {
-            val c = text[i].code
+            val c = (if (text[i].isSurrogate() && !text.isPairedSurrogate(i)) REPLACEMENT_CHAR else text[i]).code
             out[o++] = ((c ushr 8) and 0xFF).toByte()
             out[o++] = (c and 0xFF).toByte()
         }
@@ -286,11 +325,10 @@ private object Utf16BeCharset : KiteCharset {
         }
         // A trailing odd byte is malformed; JVM yields U+FFFD for it.
         if (i < length) sb.append('�')
-        return sb.toString()
+        return sb.toString().replaceLoneSurrogates(REPLACEMENT_CHAR)
     }
 
-    // All Kotlin chars (incl. surrogates) round-trip through UTF-16BE.
-    override fun canEncode(text: String): Boolean = true
+    override fun canEncode(text: String): Boolean = !text.hasLoneSurrogate()
 }
 
 /**
@@ -322,5 +360,5 @@ private object Utf16Charset : KiteCharset {
         return Utf16BeCharset.decode(bytes, offset, length)
     }
 
-    override fun canEncode(text: String): Boolean = true
+    override fun canEncode(text: String): Boolean = Utf16BeCharset.canEncode(text)
 }

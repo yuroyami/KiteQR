@@ -1,5 +1,5 @@
 /*
- * CharsetGen — one-shot JVM generator for KiteQR's charset tables.
+ * CharsetGen: one-shot JVM generator for KiteQR's charset tables.
  *
  * For each requested charset it asks the host java.nio.charset for the exact
  * Unicode<->byte mapping (REPORT mode, so we only record genuinely mappable
@@ -7,14 +7,19 @@
  * KiteQR core sources (kiteqr/src). It also emits two registry files wiring every table into
  * SingleByteCharset / DoubleByteCharset instances with their ECI alias names.
  *
- * Generation method (guarantees byte-identical results to ZXing, which also
- * goes through java.nio.charset):
- *   - enumerate code points 0..0xFFFF
- *   - encode each via a CharsetEncoder with REPORT on malformed/unmappable
- *   - record only the cps that encode, and their byte sequence
- *   - invert to build decode rows; on a 2-byte collision keep the LOWER cp
+ * Generation method:
+ *   - decode tables come from the CharsetDecoder, asked for every one- and
+ *     two-byte sequence, because some byte pairs decode to a character that
+ *     encodes to another pair
+ *   - the codecs invert these tables to encode; wherever that differs from the
+ *     CharsetEncoder, an entry in the EncodeOverrides table corrects it
+ *   - 4-byte GB18030 sequences are stored as runs
+ *   - ISO-8859-10 and -14, which the JDK does not have, are written down here
+ * Aliases are sorted, because their order in Charset.aliases() differs from JDK to JDK.
  *
- * Run: see run.sh / the orchestrating commands.
+ * Run from the root of the repository, then look at the changes with git:
+ *   java tools/charset-gen/CharsetGen.java kiteqr/src/io/github/yuroyami/kiteqr/common/charset/tables
+ * JvmCharsetParityTest compares the committed tables with the JVM.
  */
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -426,7 +431,7 @@ public class CharsetGen {
 
     /** Merges hand-supplied aliases with every alias the JVM itself reports. */
     static String[] withJvmAliases(Charset cs, String canonical, String[] aliases) {
-        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        java.util.TreeSet<String> set = new java.util.TreeSet<>();
         java.util.Collections.addAll(set, aliases);
         // The JVM's own alias set is what ZXing's Charset.isSupported(name())
         // resolves against. CharacterSetECI looks charsets up by ENUM NAME

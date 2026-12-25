@@ -1,0 +1,122 @@
+name: Tests
+
+# Runs the test suite in three tiers. The full tier reads all ZXing test images, the subset tier a fixed selection
+# of them, and the logic tier none, because its targets have no file system. CONTRIBUTING.md explains the tiers.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a branch replaces the run of the previous one. Runs on main are kept.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+
+jobs:
+  full:
+    name: Full (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: JVM
+            os: ubuntu-latest
+            arguments: --platform=jvm
+          # The release variant: the debug binaries need several times as long for the images.
+          - name: Linux
+            os: ubuntu-latest
+            arguments: --platform=linuxX64 --variant=release -m kiteqr
+          - name: macOS
+            os: macos-latest
+            arguments: --platform=macosArm64 --variant=release -m kiteqr
+          - name: Windows
+            os: windows-latest
+            arguments: --platform=mingwX64 --variant=release -m kiteqr
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - &corpus
+        name: Cache the ZXing test images
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/zxing-corpus
+          # The revision is pinned in kiteqr/module.yaml. The plugin fetches again when it does not match.
+          key: zxing-corpus-${{ hashFiles('kiteqr/module.yaml', 'build-plugins/zxing-corpus/**') }}
+          enableCrossOsArchive: true
+
+      - &toolchain
+        name: Cache the Kotlin Toolchain downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/JetBrains/Kotlin
+            ~/Library/Caches/JetBrains/Kotlin
+            ~/AppData/Local/JetBrains/Kotlin
+          key: kotlin-tests-${{ github.job }}-${{ matrix.name }}-${{ hashFiles('kotlin', 'project.yaml', '**/module.yaml', 'build-plugins/**/plugin.yaml') }}
+          restore-keys: kotlin-tests-${{ github.job }}-${{ matrix.name }}-
+
+      - name: Run the tests
+        if: runner.os != 'Windows'
+        run: ./kotlin test ${{ matrix.arguments }}
+
+      - name: Run the tests on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: kotlin.bat test ${{ matrix.arguments }}
+
+  subset:
+    name: Subset (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: JS and wasmJs in Node
+            os: ubuntu-latest
+            command: python3 .github/scripts/web-tests/run.py --platform js --platform wasmJs
+          - name: iOS simulator
+            os: macos-latest
+            command: ./kotlin test --platform=iosSimulatorArm64 -m kiteqr
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+      - *corpus
+      - *toolchain
+      - name: Run the tests
+        run: ${{ matrix.command }}
+
+  logic:
+    name: Logic only (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: wasmWasi
+            command: python3 .github/scripts/web-tests/run.py --platform wasmWasi
+          - name: browser
+            command: ./kotlin test --platform=wasmJs -m kiteqr
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *node
+      # The tests that need no image still compile against the list of images.
+      - *corpus
+      - *toolchain
+      - name: Run the tests
+        run: ${{ matrix.command }}

@@ -28,6 +28,19 @@ below `Qr` also throw it for such a name in `EncodeHintType.CHARACTER_SET`, but
 otherwise keep ZXing's behaviour: without `EncodeHintType.CHARACTER_SET`, the
 QR encoder writes ISO-8859-1 and puts `?` for every character it lacks.
 
+## Two ways to call KiteQR
+
+`Qr` is a small facade for QR codes only. It has two functions and Kotlin default
+arguments. All other classes keep the Java style of ZXing: `getText()`,
+`getWidth()`, and a map of hints in place of named parameters.
+
+Both return a `BitMatrix`, but not the same kind:
+
+| Call | What the matrix holds |
+|---|---|
+| `Qr.encode` | One cell per module. No margin, no scaling. |
+| `MultiFormatWriter.encode`, `QRCodeWriter.encode` | Scaled towards the width and height that you ask for. Some formats add a margin, see [Margins and sizes](#margins-and-sizes). |
+
 ## Beyond the four parameters
 
 Those four arguments are everything `Qr.encode` exposes. For anything else, use

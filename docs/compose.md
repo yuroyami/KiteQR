@@ -55,3 +55,21 @@ import io.github.yuroyami.kiteqr.compose.toImageBitmap
 val bitmap = remember { Qr.encode("hello").toImageBitmap(scale = 8) }
 Image(bitmap, contentDescription = "QR code")
 ```
+
+## Pixels from KiteCanvas
+
+`kiteqr-compose` also hands pixels to and from KiteCanvas, the Kite library for
+pixel buffers. `BitMatrix.toPixelBuffer` draws a code into a `PixelBuffer` of
+straight ARGB pixels, and `toImageBitmap` uses it. `PixelBuffer.toLuminanceSource`
+turns any buffer, for example a camera frame or a decoded image, into the input of
+`Qr.decode`.
+
+```kotlin
+import io.github.yuroyami.kitecanvas.pixels.toBufferedImage
+import io.github.yuroyami.kiteqr.compose.toLuminanceSource
+import io.github.yuroyami.kiteqr.compose.toPixelBuffer
+
+val pixels = matrix.toPixelBuffer(scale = 8)       // straight ARGB, 8 pixels per module
+val awt = pixels.toBufferedImage()                 // JVM; KiteCanvas also has Bitmap and CGImage
+val text = Qr.decode(pixels.toLuminanceSource()).getText()
+```

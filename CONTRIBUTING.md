@@ -3,6 +3,23 @@
 KiteQR is a port of ZXing `core` to common Kotlin. The code in `kiteqr/src` uses the Kotlin standard library only,
 with no `expect` or `actual`. Test code may use both.
 
+## Building
+
+KiteQR builds with the Kotlin Toolchain (`./kotlin`), which downloads its own JDK. Android steps need the Android SDK in
+`ANDROID_HOME`.
+
+```bash
+./kotlin build
+```
+
+`./kotlin run -m sample` opens the desktop sample.
+
+The toolchain builds klibs only, so a script links the `KiteQR` and `KiteQRCompose` Apple frameworks:
+
+```bash
+python3 .github/scripts/apple_frameworks.py --build-type release
+```
+
 ## Running the tests
 
 ```bash

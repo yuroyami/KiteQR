@@ -1,7 +1,7 @@
 # KiteQR
 
-Scan, decode, generate and render barcodes from `commonMain` on Kotlin
-Multiplatform. The API is [ZXing](https://github.com/zxing/zxing)'s, so code you
+KiteQR is a barcode library for Kotlin Multiplatform. It scans barcodes in
+images and generates new ones, all from common code. The API is [ZXing](https://github.com/zxing/zxing)'s, so code you
 already wrote for Android reads the same here.
 
 There is no platform barcode API underneath, no `expect`/`actual`, and no JNI.

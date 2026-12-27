@@ -43,4 +43,7 @@ and test images of ZXing, passes on these targets:
 | `js` and `wasmJs` in Node, `iosSimulatorArm64` | a selection of 80 |
 | `wasmWasi`, `wasmJs` in a browser | none, these targets cannot read files |
 
+The images are the 2,403 test files of ZXing. They include photos of skewed, blurred and badly lit symbols. ZXing does
+not read every one of them, and neither does KiteQR. No test uses live camera frames.
+
 The test workflow runs them on every push. The other targets compile, but no test runs on them.
